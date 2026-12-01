@@ -46,7 +46,7 @@ Trip-level kilometres measure only the passenger ride. They are not the vehicle'
 - /inputs/ contains local-only fuel tickets, odometer work sessions, fixed-cost settings, one-off expenses and YPF price history.
 - /trips/ contains the ride history, rewards, JSON backup and CSV export.
 - Navigation uses one shared HTML/JavaScript source. The Worker rewrites /inputs/, /trips/, /panel/ and /fuel/ paths to index.html, while the browser selects the requested view from the original URL. This keeps one implementation and preserves same-origin local-storage entries.
-- Period filters are deep links: Hoy uses range=1, 7 días uses range=7, Todo uses range=all, and 30 días is the default. Refreshing or sharing a filtered URL keeps the same period, and navigation preserves it across views.
+- Period filters are deep links: TODO is the default (no `range` parameter; `range=all` is accepted), HOY uses `range=1`, and every represented calendar month across trips, rewards, fuel and work sessions gets its own month button (`range=2026-11`). The current month is always available, even before its first record. Months are sorted oldest first and use calendar boundaries. Legacy `range=7` and `range=30` shared URLs keep working; undated fuel remains in cash totals for every period but is not assigned to a month. Refreshing or sharing a filtered URL keeps the same period, and navigation preserves it across views.
 - The active navigation link is selected from the current route and exposes `aria-current=page`. The secondary cash KPI is labelled explicitly as including rewards and subtracting recorded fuel purchases and other entered costs.
 
 ## Dashboard contents
