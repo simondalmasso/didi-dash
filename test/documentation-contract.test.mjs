@@ -47,7 +47,7 @@ test("README documents detailed trip fields, browser-memory credential, and prev
   assert.match(readme, /GET \/api\/withdrawals/);
   assert.match(oldPlan, /Historical proposal — superseded for v1/);
 });
-test("data-fina documentation records current live snapshot and six observed components", () => {
+test("data-fina documentation preserves the historical sample and records the current production snapshot", () => {
   assert.match(status, /209/);
   assert.match(status, /ARS 800,900/);
   assert.match(status, /ARS 109,300/);
@@ -58,6 +58,13 @@ test("data-fina documentation records current live snapshot and six observed com
   assert.match(status, /17 reconciled detail screens/);
   assert.match(status, /ARS 100,000/);
   assert.match(status, /ARS 700,900/);
+  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01/);
+  assert.match(status, /493/);
+  assert.match(status, /ARS 1\.903\.666/);
+  assert.match(status, /15 \/ ARS 500\.000,06/);
+  assert.match(status, /ARS 120\.000,06/);
+  assert.match(readme, /493 trips \/ ARS 1,903,666 gross/);
+  assert.match(readme, /15 fuel purchases \/ ARS 500,000\.06/);
   for (const code of ["distancia", "tiempo", "espera", "base_dinamica", "diferencial", "reembolso_tarifario"]) {
     assert.match(schema, new RegExp(code));
     assert.match(agents, new RegExp(code));

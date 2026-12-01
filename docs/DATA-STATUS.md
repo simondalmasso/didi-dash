@@ -1,6 +1,46 @@
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-11-24
+## Snapshot vigente — producción verificada el 2026-12-01
+
+**Fuente canónica:** `GET /api/health` y `GET /api/export` del Worker público, después de la ingesta YPF reconciliada. Export: `2026-12-01T09:44:15.462Z`, schema 3. Health: `ok=true`, `storage=kv`. Las cinco colecciones informan `truncated=false`.
+
+| Colección / métrica | Valor POST |
+|---|---:|
+| Viajes | **493** |
+| Bruto de viajes | **ARS 1.903.666** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **15 / ARS 500.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+La caja tras combustible registrado, incluyendo recompensas, es **ARS 1.512.965,94** (viajes + recompensas − compras de combustible registradas). **No es utilidad ni beneficio neto.** No se alteraron viajes, recompensas, sesiones ni retiros existentes.
+
+### Compras YPF incorporadas el 2026-12-01
+
+| Fecha | Hora | Estación / tipo declarado | Importe |
+|---|---:|---|---:|
+| 2026-11-30 | 22:58 | YPF Súper | ARS 40.000,00 |
+| 2026-11-28 | 22:37 | YPF Súper | ARS 40.000,03 |
+| 2026-11-28 | 03:47 | YPF Súper | ARS 40.000,03 |
+| **Total** | | **3 compras** | **ARS 120.000,06** |
+
+Los tres registros conservan la fecha, hora, estación e importe informados. `liters=null`, `odometer_km=null` y `full_tank=0`: no se inventaron litros, kilometraje ni cargas a tanque lleno.
+
+### Preview, commit y respaldo
+
+- Preview del Worker: HTTP 200, `dry_run=true`; **3 nuevas, 0 duplicadas y 0 ambiguas**. No escribió KV.
+- Commit autenticado con el Bearer `INGEST_TOKEN` ya existente: HTTP 201; **3 insertadas, 0 duplicadas y 0 ambiguas**. El secreto no se rotó ni se imprimió.
+- Export POST conciliado: 493 viajes, 7 recompensas, 15 combustibles, 0 sesiones y 0 retiros; todas las colecciones completas y sin truncamiento.
+- Las 12 compras de combustible previas se compararon por ID y permanecen idénticas. Las colecciones de viajes, recompensas, sesiones y retiros también permanecen idénticas al PRE.
+- Backup PRE externo: `ledger-20261201-093307.json`; SHA-256 `4fec60614a014214a028bbb5be09a8ce401e75d61579ff2c568caf9f86821d48`.
+- Backup POST externo: `ledger-20261201-094416.json`; SHA-256 `112ee37796408ed918d0ddf292336b57f9ca76d3a849420a1ff4b411fdebed71`.
+- Ambos respaldos se guardaron en `C:\\Users\\Simon\\Documents\\didi-dash-backups`, fuera del repositorio público.
+
+**Privacidad y alcance:** se utilizó exclusivamente `POST /api/ingest` con el Bearer vigente. El payload incluyó únicamente las tres compras de combustible; no incluyó viajes ni datos de pasajeros. El flujo temporal de GitHub Actions se retiró del repositorio después de completar y conciliar la operación.
+
+---
+
+## Histórico — snapshot de producción verificado el 2026-11-24
 
 **Fuente canónica:** `GET /api/health` y `GET /api/export` del Worker de producción, después de Confirm. Export: `2026-11-24T04:50:52.396Z`, schema 3. Health: `ok=true`, `storage=kv`. Las cinco colecciones informan `truncated=false`.
 
