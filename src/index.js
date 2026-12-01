@@ -1,3 +1,4 @@
+import { authenticateCloudflareAccess } from "./access-auth.mjs";
 import {
   normaliseFuelLog,
   normaliseReward,
@@ -34,17 +35,6 @@ function json(data, status = 200, extraHeaders = {}) {
 
 function errorResponse(status, code, message) {
   return json({ error: code, message }, status);
-}
-
-function constantTimeEqual(left, right) {
-  const a = encoder.encode(String(left ?? ""));
-  const b = encoder.encode(String(right ?? ""));
-  let difference = a.length ^ b.length;
-  const length = Math.max(a.length, b.length);
-  for (let i = 0; i < length; i += 1) {
-    difference |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  }
-  return difference === 0;
 }
 
 async function readJson(request) {
@@ -233,12 +223,19 @@ function sameTripIdentity(left, right) {
 }
 
 function conflictsWithDetailedRide(existing, incoming) {
-  if (existing.source !== "didi_history_detail") return false;
-  if (incoming.source !== "didi_history_detail") {
-    return incoming.source === "didi_history" &&
-      Number(incoming.amount) > 0 &&
+  if (existing.source === "didi_history" && incoming.source === "didi_history") {
+    const previousLabel = existing.modality ?? existing.service_type;
+    const incomingLabel = incoming.modality;
+    return Boolean(previousLabel && incomingLabel &&
+      previousLabel.toLowerCase() !== incomingLabel.toLowerCase());
+  }
+  if (existing.source === "didi_history_detail" && incoming.source === "didi_history") {
+    return Number(incoming.amount) > 0 &&
       Number(incoming.amount) !== Number(existing.amount);
   }
+  if (existing.source !== "didi_history_detail") return false;
+  if (incoming.source !== "didi_history_detail") return false;
+
   const amountChanged = Number(incoming.amount) !== Number(existing.amount);
   const kmChanged = Math.abs((Number(incoming.km) || 0) - (Number(existing.km) || 0)) > 0.01;
   const minutesChanged = Math.abs((Number(incoming.min) || 0) - (Number(existing.min) || 0)) > 0.02;
@@ -273,6 +270,18 @@ function mergeTripDetails(existing, incoming) {
   const incomingSource = incoming.km_source ?? (incomingKm > 0 ? "actual" : "unknown");
   let updated = false;
 
+  // Older list imports used service_type for the visible list label. Migrate that value to modality without changing trip identity or detail metrics.
+  if (existing.source === "didi_history" && incoming.source === "didi_history") {
+    const observedLabel = incoming.modality ?? existing.modality ?? existing.service_type;
+    if (observedLabel && !existing.modality) {
+      next.modality = observedLabel;
+      updated = true;
+    }
+    if (existing.service_type) {
+      delete next.service_type;
+      updated = true;
+    }
+  }
   // The history list can show an estimated fare while Details shows the final settled driver earnings.
   // A uniquely matched DiDi detail record is authoritative for the amount.
   const existingAmount = Number(existing.amount) || 0;
@@ -322,7 +331,7 @@ function mergeTripDetails(existing, incoming) {
     next.service_type = incoming.service_type;
     updated = true;
   }
-  if (incoming.modality && !existing.modality) {
+  if (incoming.modality && !existing.modality && existing.source !== "didi_history_detail") {
     next.modality = incoming.modality;
     updated = true;
   }
@@ -369,7 +378,7 @@ function mergeTripDetails(existing, incoming) {
   next.km_source = (Number(next.km) || 0) > 0
     ? (next.km_source ?? existingSource)
     : "unknown";
-  next.source = incoming.source;
+  next.source = (existing.source === "didi_history_detail" && incoming.source === "didi_history") ? existing.source : incoming.source;
   next.updated_at = new Date().toISOString();
   return next;
 }
@@ -530,12 +539,8 @@ async function normaliseSessionBatch(items, existingRows) {
 }
 
 async function handleIngest(request, env) {
-  if (!env.INGEST_TOKEN) throw new HttpError(503, "Ingestion is not configured");
-  const authorization = request.headers.get("authorization") ?? "";
-  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!constantTimeEqual(supplied, env.INGEST_TOKEN)) {
-    throw new HttpError(401, "Invalid ingestion token");
-  }
+  const access = await authenticateCloudflareAccess(request, env);
+  if (!access.ok) throw new HttpError(access.status, access.message);
 
   const body = await readJson(request);
   const legacyTripArray = Array.isArray(body);
@@ -592,6 +597,12 @@ async function handleApi(request, env) {
 
   if (path === "/api/health" && (method === "GET" || method === "HEAD")) {
     return json({ ok: true, service: "didi-dash", storage: env.DATA ? "kv" : "unavailable" });
+  }
+
+  if (path === "/api/ingest" && method === "GET" && url.searchParams.get("login") === "1") {
+    const access = await authenticateCloudflareAccess(request, env);
+    if (!access.ok) return errorResponse(access.status, access.code, access.message);
+    return Response.redirect(new URL("/", request.url), 303);
   }
 
   if (path === "/api/ingest" && method === "POST") {

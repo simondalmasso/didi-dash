@@ -86,7 +86,7 @@ Abrir **solo** los viajes nuevos o pendientes de detalle y transcribir de la pan
 
 ### Paso 6 — commit vía dashboard
 
-Home → **Importar** → seleccionar el JSON del envelope → preview `?dry=1` → revisar conteos por día, clasificaciones y ambiguos → confirmar. El `INGEST_TOKEN` lo entra Simon en el diálogo; vive solo en memoria durante la sesión del diálogo (regla de `AGENTS.md`).
+Home > Importar > seleccionar el JSON del envelope > iniciar sesión en Cloudflare Access mediante el enlace del diálogo > preview ?dry=1 > revisar conteos por día, clasificaciones y ambiguos > confirmar. No se pide ni se pega un token; el navegador usa la sesión de Access y el Worker valida el JWT firmado.
 
 ### Paso 7 — verificación y registro
 
@@ -113,3 +113,7 @@ Captura ~1–2 s/frame (auto-swipe); OCR ~2–3 s/frame en CPU. Un mes de histor
 - Dos viajes con firma idéntica (fecha+hora+monto+modalidad) en frames distintos se deduplican como uno; el conteo por fecha del `resumen.txt` lo delata.
 - La captura asume scroll monótono hacia abajo.
 - La retención del historial en la app no está documentada por DiDi: la ventana visible es la ventana extraíble.
+
+### Envío autenticado del lote TIRÓN
+
+Usar scripts/tiron/invoke-ingest.ps1 -Mode preview -PayloadPath <payload.json> y revisar el recibo antes de -Mode commit. Antes del primer uso, ejecutar scripts/tiron/set-access-credentials.ps1 para guardar el Client ID y el Client Secret en Windows Credential Manager (el secreto se solicita como SecureString). El script de envío usa esos valores desde memoria (didi-dash/CF_ACCESS_CLIENT_ID y didi-dash/CF_ACCESS_CLIENT_SECRET); nunca vuelve a usar INGEST_TOKEN ni emite los valores. El Worker valida la firma RS256, issuer, audience, expiración y el common_name igual al Client ID configurado.

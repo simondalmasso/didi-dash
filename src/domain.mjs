@@ -112,33 +112,34 @@ export async function normaliseTrip(input) {
   const date = requireDate(input.date);
   const start = requireTime(input.start, "start");
   const amount = finiteNumber(input.amount, "amount", { min: 1, max: 100000000, integer: true });
-  const observedKm = input.km == null || input.km === ""
+  const platform = platformName(input.platform);
+  const source = String(input.source ?? "sentinelx_ocr").trim().toLowerCase();
+  if (!SOURCE_RE.test(source)) throw new Error("source must be a short identifier");
+  const historyList = source === "didi_history";
+  const observedKm = historyList || input.km == null || input.km === ""
     ? null
     : finiteNumber(input.km, "km", { min: 0, max: 1000 });
   const km = observedKm != null && observedKm > 0 ? observedKm : null;
   const km_source = km != null ? String(input.km_source ?? "actual").trim().toLowerCase() : "unknown";
   if (!["actual", "estimated", "unknown"].includes(km_source)) throw new Error("km_source must be actual, estimated or unknown");
-  const min = finiteNumber(input.min, "min", { min: 0, max: 1440 });
-  const duration_seconds = input.duration_seconds == null || input.duration_seconds === ""
+  const min = historyList ? 0 : finiteNumber(input.min, "min", { min: 0, max: 1440 });
+  const duration_seconds = historyList || input.duration_seconds == null || input.duration_seconds === ""
     ? undefined
     : finiteNumber(input.duration_seconds, "duration_seconds", { min: 1, max: 86400, integer: true });
-  const platform = platformName(input.platform);
-  const source = String(input.source ?? "sentinelx_ocr").trim().toLowerCase();
-  if (!SOURCE_RE.test(source)) throw new Error("source must be a short identifier");
   const providedId = safeId(input.id);
   const id = providedId ?? await stableId([
     date, start, String(amount), km == null ? "" : km.toFixed(3), min.toFixed(2), platform
   ]);
 
-  const service_type = safeLabel(input.service_type, "service_type", 32);
-  const modality = safeLabel(input.modality, "modality", 32);
-  const normalizedBreakdown = normaliseBreakdown(input.breakdown, amount);
+  const service_type = historyList ? null : safeLabel(input.service_type, "service_type", 32);
+  const modality = safeLabel(historyList ? (input.modality ?? input.service_type) : input.modality, "modality", 32);
+  const normalizedBreakdown = historyList ? {} : normaliseBreakdown(input.breakdown, amount);
   const fareKeys = [
     "distance_ars", "time_ars", "wait_ars", "dynamic_base_ars",
     "differential_price_ars", "fare_reimbursement_ars"
   ];
   let fare_breakdown;
-  if (input.fare_breakdown != null) {
+  if (!historyList && input.fare_breakdown != null) {
     assertObject(input.fare_breakdown, "fare_breakdown");
     fare_breakdown = Object.fromEntries(fareKeys.map((key) => [
       key,
@@ -149,12 +150,12 @@ export async function normaliseTrip(input) {
         })
     ]));
   }
-  const optionalFareAmount = (key) => input[key] == null || input[key] === ""
+  const optionalFareAmount = (key) => historyList || input[key] == null || input[key] === ""
     ? undefined
     : finiteNumber(input[key], key, { min: 0, max: 100000000, integer: true });
   const fare_total_ars = optionalFareAmount("fare_total_ars");
   const adjusted_from_ars = optionalFareAmount("adjusted_from_ars");
-  for (const key of ["earnings_adjusted", "detail_verified"]) {
+  for (const key of (historyList ? [] : ["earnings_adjusted", "detail_verified"])) {
     if (input[key] != null && typeof input[key] !== "boolean") {
       throw new Error(key + " must be a boolean");
     }
@@ -171,10 +172,10 @@ export async function normaliseTrip(input) {
     ...(fare_breakdown ? { fare_breakdown } : {}),
     ...(fare_total_ars !== undefined ? { fare_total_ars } : {}),
     ...(adjusted_from_ars !== undefined ? { adjusted_from_ars } : {}),
-    ...(input.earnings_adjusted != null ? { earnings_adjusted: input.earnings_adjusted } : {}),
+    ...(!historyList && input.earnings_adjusted != null ? { earnings_adjusted: input.earnings_adjusted } : {}),
     ...(normalizedBreakdown.breakdown_status === "review"
       ? { detail_verified: false }
-      : input.detail_verified != null ? { detail_verified: input.detail_verified } : {})
+      : !historyList && input.detail_verified != null ? { detail_verified: input.detail_verified } : {})
   };
 }
 

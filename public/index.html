@@ -508,9 +508,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
         <div class="section-head"><h2 id="import-dialog-title">Importación controlada</h2><button id="close-import" class="ghost" type="button">Cerrar</button></div>
         <label for="import-file">Backup JSON de Didi Dash</label>
         <input id="import-file" type="file" accept="application/json,.json">
-        <label for="ingest-credential" style="display:block;margin-top:14px">Credencial privada de ingestión</label>
-        <input id="ingest-credential" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pegá INGEST_TOKEN" aria-describedby="credential-note">
-        <div id="credential-note" class="note">Se conserva solo en memoria mientras este diálogo permanece abierto. No se guarda en el navegador ni se incorpora al archivo.</div>
+        <div id="access-note" class="note">La importación requiere una sesión de Cloudflare Access autorizada. <a id="access-login-link" href="/api/ingest?login=1" target="_blank" rel="noopener noreferrer">Iniciar sesión en Cloudflare Access</a>. Después volvé a esta pestaña para generar la vista previa.</div>
         <label class="checkbox-field" for="include-local-sessions" style="display:flex;align-items:center;gap:8px;margin-top:14px">
           <input id="include-local-sessions" type="checkbox" style="width:auto">
           Incluir también los turnos locales guardados en este navegador
@@ -589,7 +587,6 @@ import { renderHelioCards } from "/helio-cards.mjs";
   let localSettings = loadLocalSettings();
   let importSource = null;
   let importPayload = null;
-  let ingestCredential = "";
   let lastImportPreview = null;
   function saveLocalSettings() {
     try { localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(localSettings)); return true; }
@@ -854,7 +851,6 @@ import { renderHelioCards } from "/helio-cards.mjs";
   function initImportControls() {
     const dialog = $("import-dialog");
     const fileInput = $("import-file");
-    const credentialInput = $("ingest-credential");
     const status = $("import-status");
     const summary = $("import-summary");
     const previewButton = $("preview-import");
@@ -877,29 +873,19 @@ import { renderHelioCards } from "/helio-cards.mjs";
       return importPayload;
     };
     const canPreview = () => {
-      previewButton.disabled = !(importSource && ingestCredential.length >= 16);
+      previewButton.disabled = !importSource;
     };
     const clearSession = () => {
-      ingestCredential = "";
-      credentialInput.value = "";
       fileInput.value = "";
       importSource = null;
       resetPreview();
-      status.textContent = "Diálogo cerrado. La credencial temporal fue descartada.";
+      status.textContent = "Diálogo cerrado. La selección temporal de importación fue descartada.";
     };
 
     $("open-import").addEventListener("click", () => dialog.showModal());
     $("close-import").addEventListener("click", () => dialog.close());
     dialog.addEventListener("close", clearSession);
 
-    credentialInput.addEventListener("input", () => {
-      ingestCredential = credentialInput.value;
-      resetPreview();
-      canPreview();
-      status.textContent = ingestCredential.length >= 16
-        ? "Credencial en memoria. Generá una vista previa para verificar el plan."
-        : "La credencial se necesita solo durante esta sesión de importación.";
-    });
 
     fileInput.addEventListener("change", async () => {
       resetPreview();
@@ -932,9 +918,8 @@ import { renderHelioCards } from "/helio-cards.mjs";
 
     previewButton.addEventListener("click", async () => {
       try {
-        if (ingestCredential.length < 16) throw new Error("Ingresá la credencial privada de ingestión.");
         const payload = preparePayload();
-        const result = await submitImportPayload(payload, { credential: ingestCredential, dryRun: true });
+        const result = await submitImportPayload(payload, { dryRun: true });
         if (result.dry_run !== true || result.ok !== true) {
           throw new Error("El Worker no confirmó un preview de solo lectura.");
         }
@@ -950,10 +935,10 @@ import { renderHelioCards } from "/helio-cards.mjs";
     });
 
     commitButton.addEventListener("click", async () => {
-      if (!lastImportPreview || lastImportPreview.dry_run !== true || !importPayload || ingestCredential.length < 16) return;
+      if (!lastImportPreview || lastImportPreview.dry_run !== true || !importPayload) return;
       if (!window.confirm("Se escribirán en el ledger solo los registros clasificados por el Worker. ¿Confirmás la importación?")) return;
       try {
-        const result = await submitImportPayload(importPayload, { credential: ingestCredential, dryRun: false });
+        const result = await submitImportPayload(importPayload, { dryRun: false });
         if (result.dry_run !== false || result.ok !== true) {
           throw new Error("El Worker no confirmó el commit.");
         }
@@ -963,12 +948,10 @@ import { renderHelioCards } from "/helio-cards.mjs";
         previewButton.disabled = true;
         lastImportPreview = null;
         await loadData();
-        ingestCredential = "";
-        credentialInput.value = "";
         fileInput.value = "";
         importSource = null;
         importPayload = null;
-        status.textContent = "Importación confirmada y dashboard actualizado. La credencial temporal fue descartada.";
+        status.textContent = "Importación confirmada y dashboard actualizado. La selección temporal fue descartada.";
       } catch (error) {
         status.textContent = error.message + " No reintentes a ciegas: consultá el ledger antes de repetir un commit.";
         resetPreview();

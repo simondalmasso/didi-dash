@@ -88,3 +88,16 @@ Simón mantiene la autoridad exclusiva de revocación. La revocación se realiza
 ### Tarea diaria sxc_DAILY4
 
 Se creó una tarea diaria nueva con primer objetivo 2026-11-23 a las 08:00 (America/Argentina/Cordoba), en modalidad flexible. Sus instrucciones exigen comprobar el acceso real a PC/A22 y terminar sin mutaciones si el entorno remoto no está disponible. El entorno queda heredado sin enlace explícito al ordenador, por lo que una primera ejecución completa sigue siendo el gate para declarar la rutina autónoma. El horario es objetivo flexible, no promesa de minuto exacto.
+## Addendum 2026-12-01 — reemplazo de Bearer por Cloudflare Access
+
+**Estado:** decisión vigente; sustituye la custodia local de INGEST_TOKEN descrita arriba.
+
+- El endpoint de escritura sigue siendo exclusivamente POST /api/ingest y mantiene Preview (?dry=1), Confirm separado, export PRE/POST y backup externo.
+- Cloudflare Access protege solo el hostname/path de ingestión (didi-dash.simondalmasso44.workers.dev/api/ingest). El dashboard y sus GET públicos permanecen accesibles sin iniciar sesión.
+- La política Access permite únicamente la identidad verificada exacta del titular, guardada fuera del repositorio. El navegador inicia sesión mediante /api/ingest?login=1; la sesión se conserva en cookies gestionadas por Cloudflare Access.
+- Por la arquitectura Static Assets, el Worker no depende de ctx.access: valida Cf-Access-Jwt-Assertion con RS256 y las claves rotables del JWKS de Access. Exige issuer, audience, exp/iat y el email allowlist. Error de configuración o validación implica rechazo; no existe fallback Bearer.
+- Se elimina el campo de contraseña del diálogo de importación, la dependencia del token en scripts de deploy y el requisito de INGEST_TOKEN en GitHub Actions. Tras verificar el flujo Access de producción, retirar el secreto Worker y el target local didi-dash/INGEST_TOKEN.
+- Los valores CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, CF_ACCESS_ALLOWED_EMAIL y CF_ACCESS_SERVICE_TOKEN_CLIENT_ID son configuración de identidad, no secretos. La política de usuario permite solo el email allowlisted; la política Service Auth permite el token automatizado dedicado. El Worker verifica common_name contra el Client ID exacto. El Client Secret se guarda solo en Windows Credential Manager, nunca en el Worker, repo, payload ni workflow. La aplicación/política Access permanece vinculada al path exacto, no a todo el sitio.
+- La ingesta A22 del 2026-12-01 quedó confirmada antes de este cambio: +137 viajes, ARS 552.000; producción verificada en 493 viajes. Su backup POST y recibos están fuera del repositorio, en C:\Temp\didi-dash-evidence\a22-20261201.
+
+La autorización del propietario para eliminar el flujo Bearer y migrar al gate de Cloudflare Access fue explícita el 2026-12-01. El token se rotó una vez durante el diagnóstico del HTTP 401; su retirada definitiva se realizará tras validar en producción ambos flujos Access (usuario y Service Token) y el script TIRÓN.

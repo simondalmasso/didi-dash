@@ -356,3 +356,40 @@ test("canonical dynamic-base label preserves the acute-accent code point", async
   assert.equal(label, "Tarifa base dinámica", "codepoints=" + codepoints.join(" "));
   assert.ok(codepoints.includes("00E1"), "expected U+00E1 in codepoints=" + codepoints.join(" "));
 });
+
+test("didi_history stores only list evidence and maps the observed ride label to modality", async () => {
+  const trip = await normaliseTrip({
+    date: "2026-12-01", start: "02:14", amount: 3700,
+    km: 4.2, km_source: "actual", min: 18, duration_seconds: 1080,
+    platform: "didi", source: "didi_history",
+    service_type: "Express",
+    fare_total_ars: 3700,
+    fare_breakdown: { distance_ars: 3700 },
+    detail_verified: true
+  });
+
+  assert.equal(trip.modality, "Express");
+  assert.equal("service_type" in trip, false);
+  assert.equal(trip.km, null);
+  assert.equal(trip.km_source, "unknown");
+  assert.equal(trip.min, 0);
+  assert.equal("duration_seconds" in trip, false);
+  assert.equal("fare_total_ars" in trip, false);
+  assert.equal("fare_breakdown" in trip, false);
+  assert.equal("detail_verified" in trip, false);
+});
+
+test("didi_history_detail retains detail-only distance, duration and service type", async () => {
+  const trip = await normaliseTrip({
+    date: "2026-12-01", start: "02:14", amount: 3700,
+    km: 4.2, km_source: "actual", min: 18, duration_seconds: 1080,
+    platform: "didi", source: "didi_history_detail",
+    service_type: "Express"
+  });
+
+  assert.equal(trip.service_type, "Express");
+  assert.equal(trip.km, 4.2);
+  assert.equal(trip.km_source, "actual");
+  assert.equal(trip.min, 18);
+  assert.equal(trip.duration_seconds, 1080);
+});

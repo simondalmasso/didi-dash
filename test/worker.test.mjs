@@ -1,6 +1,45 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import worker from "../src/index.js";
+
+const ACCESS_EMAIL = "owner@example.test";
+const ACCESS_AUDIENCE = "didi-dash-test-audience";
+const { privateKey: accessPrivateKey, publicKey: accessPublicKey } = await generateKeyPair("RS256");
+const accessJwk = await exportJWK(accessPublicKey);
+Object.assign(accessJwk, { kid: "didi-dash-test-key", alg: "RS256", use: "sig" });
+const ACCESS_ISSUER = "https://didi-team.cloudflareaccess.com";
+const ACCESS_ENV = {
+  CF_ACCESS_TEAM_DOMAIN: ACCESS_ISSUER,
+  CF_ACCESS_AUD: ACCESS_AUDIENCE,
+  CF_ACCESS_ALLOWED_EMAIL: ACCESS_EMAIL,
+  CF_ACCESS_SERVICE_TOKEN_CLIENT_ID: "test-service-token-id",
+};
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (url === ACCESS_ISSUER + "/cdn-cgi/access/certs") {
+    return new Response(JSON.stringify({ keys: [accessJwk] }), {
+      status: 200,
+      headers: { "content-type": "application/json", "cache-control": "public, max-age=300" }
+    });
+  }
+  return originalFetch(input, init);
+};
+const ACCESS_JWT = await new SignJWT({ type: "app", email: ACCESS_EMAIL })
+  .setProtectedHeader({ alg: "RS256", kid: "didi-dash-test-key", typ: "JWT" })
+  .setIssuer(ACCESS_ISSUER)
+  .setAudience(ACCESS_AUDIENCE)
+  .setSubject("test-user")
+  .setIssuedAt()
+  .setNotBefore("0s")
+  .setNotBefore("0s")
+  .setExpirationTime("10m")
+  .sign(accessPrivateKey);
+
+after(async () => {
+  globalThis.fetch = originalFetch;
+});
 
 function clone(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -39,11 +78,9 @@ function jsonHeaders(extra = {}) {
   return { "content-type": "application/json", ...extra };
 }
 
-function bearer(token = "i".repeat(64)) {
-  return { authorization: "Bearer " + token };
+function bearer(token = ACCESS_JWT) {
+  return { "cf-access-jwt-assertion": token };
 }
-
-const INGEST_TOKEN = "i".repeat(64);
 
 test("health endpoint identifies the dedicated KV store", async () => {
   const response = await worker.fetch(apiRequest("/api/health"), { DATA: memoryKV() });
@@ -123,30 +160,30 @@ test("public JSON backup includes every ledger category without authentication",
   assert.match(response.headers.get("content-disposition"), /didi-dash-backup\.json/);
 });
 
-test("ingestion rejects requests without the separate bearer token", async () => {
+test("ingestion rejects requests without a Cloudflare Access assertion", async () => {
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST",
     headers: jsonHeaders(),
     body: JSON.stringify({ trips: [{ date: "2026-11-06" }] })
-  }), { INGEST_TOKEN, DATA: memoryKV() });
+  }), { ...ACCESS_ENV, DATA: memoryKV() });
   assert.equal(response.status, 401);
   assert.equal((await response.json()).error, "request_rejected");
 });
 
-test("ingestion rejects invalid tokens and malformed content types", async () => {
+test("ingestion rejects invalid Access assertions and malformed content types", async () => {
   const DATA = memoryKV();
   const badToken = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST",
     headers: jsonHeaders(bearer("wrong")),
     body: JSON.stringify({ trips: [{ date: "2026-11-06" }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(badToken.status, 401);
 
   const badContentType = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST",
     headers: bearer(),
     body: "{}"
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(badContentType.status, 415);
 });
 
@@ -160,7 +197,7 @@ test("trusted ingestion stores trips, deduplicates and counts repeated trips onc
     method: "POST",
     headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [trip, trip] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   const body = await response.json();
   assert.deepEqual(body.trips, { received: 2, inserted: 1, updated: 0, duplicates: 1, ambiguous: 0 });
@@ -185,7 +222,7 @@ test("trusted ingestion stores rewards separately and discards passenger/locatio
         pickup_address: "not persisted"
       }]
     })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   const body = await response.json();
   assert.equal(body.trips.inserted, 1);
@@ -211,7 +248,7 @@ test("trusted ingestion stores fuel tickets and work sessions in separate collec
         connected_start: "09:00", connected_end: "15:00"
       }]
     })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   const body = await response.json();
   assert.equal(body.fuel.inserted, 1);
@@ -231,7 +268,7 @@ test("ingestion is idempotent across separate requests", async () => {
       method: "POST",
       headers: jsonHeaders(bearer()),
       body: JSON.stringify({ trips: [trip] })
-    }), { INGEST_TOKEN, DATA });
+    }), { ...ACCESS_ENV, DATA });
   }
   assert.equal(DATA.value().trips.length, 1);
 });
@@ -242,7 +279,7 @@ test("browser write methods are rejected on all public dashboard routes", async 
       method: "POST",
       headers: jsonHeaders({ origin: "https://didi-dash.example.workers.dev" }),
       body: "{}"
-    }), { INGEST_TOKEN, DATA: memoryKV() });
+    }), { ...ACCESS_ENV, DATA: memoryKV() });
     assert.equal(response.status, 405, path);
   }
 });
@@ -257,7 +294,7 @@ test("ingestion refuses more than 500 combined records", async () => {
     method: "POST",
     headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 400);
   assert.equal(DATA.value(), null);
 });
@@ -277,13 +314,13 @@ test("re-ingesting a ride with newly captured detail enriches the existing row i
 
   const first = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [summary] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(first.status, 201);
   const originalId = DATA.value().trips[0].id;
 
   const second = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(second.status, 201);
   assert.deepEqual((await second.json()).trips, { received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0 });
   assert.equal(DATA.value().trips.length, 1);
@@ -294,7 +331,7 @@ test("re-ingesting a ride with newly captured detail enriches the existing row i
 
   const third = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await third.json()).trips, { received: 1, inserted: 0, updated: 0, duplicates: 1, ambiguous: 0 });
   assert.equal(DATA.value().trips.length, 1);
 });
@@ -312,7 +349,7 @@ test("ambiguous trip identity never merges or inserts an enriched ride silently"
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [{ ...base, km: 2.7, km_source: "actual", min: 9.9 }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.deepEqual((await response.json()).trips, { received: 1, inserted: 0, updated: 0, duplicates: 0, ambiguous: 1 });
   assert.equal(DATA.value().trips.length, 2);
@@ -326,7 +363,7 @@ test("actual trip kilometres are never downgraded by a later route estimate", as
   for (const trip of [actual, estimated]) {
     await worker.fetch(apiRequest("/api/ingest", {
       method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [trip] })
-    }), { INGEST_TOKEN, DATA });
+    }), { ...ACCESS_ENV, DATA });
   }
   assert.equal(DATA.value().trips.length, 1);
   assert.equal(DATA.value().trips[0].km, 3.4);
@@ -340,12 +377,12 @@ test("detail amount corrections enrich the uniquely identified ride instead of i
   const detail = { ...summary, amount: 4800, km: 3.8, km_source: "actual", min: 8 + 53/60, source: "didi_history_detail" };
   await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [summary] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const originalId = DATA.value().trips[0].id;
 
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await response.json()).trips, { received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0 });
   assert.equal(DATA.value().trips.length, 1);
   assert.equal(DATA.value().trips[0].id, originalId);
@@ -355,7 +392,7 @@ test("detail amount corrections enrich the uniquely identified ride instead of i
 
   const replay = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await replay.json()).trips, { received: 1, inserted: 0, updated: 0, duplicates: 1, ambiguous: 0 });
   assert.equal(DATA.value().trips.length, 1);
 });
@@ -372,7 +409,7 @@ test("a detail with changed amount is not merged when date, time and platform ar
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [{ ...base, amount: 4800, km: 3.8, km_source: "actual", min: 8.9, source: "didi_history_detail" }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await response.json()).trips, { received: 1, inserted: 0, updated: 0, duplicates: 0, ambiguous: 1 });
   assert.equal(DATA.value().trips.length, 2);
   assert.equal(DATA.value().trips[0].amount, 5100);
@@ -394,7 +431,7 @@ test("a changed detail never overwrites an already detailed same-minute trip", a
       date: "2026-11-07", start: "21:03", amount: 4800,
       km: 3.8, km_source: "actual", min: 8.9, platform: "didi", source: "didi_history_detail"
     }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await response.json()).trips, { received: 1, inserted: 0, updated: 0, duplicates: 0, ambiguous: 1 });
   assert.equal(DATA.value().trips.length, 1);
   assert.equal(DATA.value().trips[0].amount, 3500);
@@ -407,10 +444,10 @@ test("fare corrections retain a timestamped audit trail", async () => {
   const detail = { ...summary, amount: 4800, km: 3.8, km_source: "actual", min: 8 + 53/60, source: "didi_history_detail" };
   await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [summary] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await response.json()).trips, { received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0 });
   const row = DATA.value().trips[0];
   assert.equal(row.amount, 4800);
@@ -462,7 +499,7 @@ test("ingestion rejects a cash-only fuel purchase without a date or stable ID an
         }
       ]
     })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 400);
   assert.deepEqual(DATA.value(), before);
@@ -486,7 +523,7 @@ test("fuel replays with a different id are held as ambiguous instead of double-c
     body: JSON.stringify({
       fuel: [{ ...existing, id: "fuel-replayed-with-new-id" }]
     })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 201);
   const body = await response.json();
@@ -527,7 +564,7 @@ test("ingestion normalizes a legacy positive-km trip that is missing km_source",
     method: "POST",
     headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 201);
   assert.deepEqual((await response.json()).trips, {
@@ -543,7 +580,7 @@ test("ingestion normalizes a legacy positive-km trip that is missing km_source",
     method: "POST",
     headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await replay.json()).trips, {
     received: 1, inserted: 0, updated: 0, duplicates: 1, ambiguous: 0
   });
@@ -604,7 +641,7 @@ test("authenticated ingestion dry-run classifies changes by day without writing 
         duplicate
       ]
     })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 200);
   const body = await response.json();
@@ -621,7 +658,7 @@ test("authenticated ingestion dry-run classifies changes by day without writing 
   assert.equal(DATA.calls.filter((call) => call.method === "put").length, 0);
 });
 
-test("dry-run requires the ingestion token and never writes on rejection", async () => {
+test("dry-run requires Cloudflare Access and never writes on rejection", async () => {
   const DATA = memoryKV();
   const response = await worker.fetch(apiRequest("/api/ingest?dry=1", {
     method: "POST",
@@ -629,7 +666,7 @@ test("dry-run requires the ingestion token and never writes on rejection", async
     body: JSON.stringify({ trips: [{
       date: "2026-11-06", start: "11:00", amount: 1200, km: 1, min: 5, platform: "didi"
     }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 401);
   assert.equal(DATA.calls.filter((call) => call.method === "put").length, 0);
@@ -645,7 +682,7 @@ test("work-session ingestion deduplicates by shift identity and enriches odomete
   const first = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ sessions: [{ ...base, id: "browser-session-1" }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(first.status, 201);
   const retainedId = DATA.value().sessions[0].id;
 
@@ -655,7 +692,7 @@ test("work-session ingestion deduplicates by shift identity and enriches odomete
   const enriched = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ sessions: [enrichedInput] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(enriched.status, 201);
   assert.deepEqual((await enriched.json()).sessions, {
     received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0
@@ -667,7 +704,7 @@ test("work-session ingestion deduplicates by shift identity and enriches odomete
   const repeated = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ sessions: [enrichedInput] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.deepEqual((await repeated.json()).sessions, {
     received: 1, inserted: 0, updated: 0, duplicates: 1, ambiguous: 0
   });
@@ -688,7 +725,7 @@ test("conflicting odometer data for the same work session is ambiguous and prese
       connected_start: existing.connected_start, connected_end: existing.connected_end,
       odometer_start: 82001, odometer_end: 82013
     }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
 
   assert.equal(response.status, 201);
   assert.deepEqual((await response.json()).sessions, {
@@ -719,7 +756,7 @@ test("dry-run and commit use the same classification for every collection", asyn
   };
   const preview = await worker.fetch(apiRequest("/api/ingest?dry=1", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify(payload)
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const previewBody = await preview.json();
 
   assert.equal(preview.status, 200);
@@ -727,7 +764,7 @@ test("dry-run and commit use the same classification for every collection", asyn
 
   const commit = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify(payload)
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const commitBody = await commit.json();
 
   assert.equal(commit.status, 201);
@@ -765,14 +802,14 @@ test("detail ingestion enriches an existing ride with whitelisted DiDi fare comp
   const first = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [summary] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(first.status, 201);
   const stableId = DATA.value().trips[0].id;
 
   const enriched = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(enriched.status, 201);
   assert.deepEqual((await enriched.json()).trips, {
     received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0
@@ -813,7 +850,7 @@ test("conflicting DiDi fare detail is ambiguous and never overwrites an existing
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [conflict] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.deepEqual((await response.json()).trips, {
     received: 1, inserted: 0, updated: 0, duplicates: 0, ambiguous: 1
@@ -829,7 +866,7 @@ test("detail ingestion enriches a trip with exact duration seconds", async () =>
   await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [base] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const detail = {
     ...base, km: 2.5, km_source: "actual", min: 8.4167,
     duration_seconds: 505, source: "didi_history_detail"
@@ -837,7 +874,7 @@ test("detail ingestion enriches a trip with exact duration seconds", async () =>
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [detail] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.equal((await response.json()).trips.updated, 1);
   assert.equal(DATA.value().trips.length, 1);
@@ -852,7 +889,7 @@ test("canonical breakdown enriches a matching trip without changing its identity
   await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [base] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   const id = DATA.value().trips[0].id;
   const detailed = {
     ...base, km: 1.2, km_source: "actual", min: 6.95,
@@ -869,7 +906,7 @@ test("canonical breakdown enriches a matching trip without changing its identity
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [detailed] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.equal((await response.json()).trips.updated, 1);
   assert.equal(DATA.value().trips.length, 1);
@@ -902,7 +939,7 @@ test("canonical breakdown conflicts are ambiguous and cannot overwrite recorded 
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips: [incoming] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.equal((await response.json()).trips.ambiguous, 1);
   assert.deepEqual(DATA.value().trips, [existing]);
@@ -913,7 +950,7 @@ test("ingestion preserves an explicitly identified undated fuel purchase", async
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ fuel: [{ id: "fuel-purchase-30k-1", date: null, total_ars: 30000 }] })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   assert.equal(DATA.value().fuel[0].date, null);
   assert.equal(DATA.value().fuel[0].total_ars, 30000);
@@ -927,7 +964,7 @@ test("undated fuel exact ID replay is idempotent with multiple identical purchas
   const response = await worker.fetch(apiRequest("/api/ingest", {
     method: "POST", headers: jsonHeaders(bearer()),
     body: JSON.stringify({ fuel: existing.map((row) => ({ id: row.id, date: null, odometer_km: null, liters: null, total_ars: 30000, station: null, full_tank: false })) })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 201);
   const body = await response.json();
   assert.equal(body.fuel.duplicates, 3);
@@ -945,7 +982,7 @@ test("ingest rejects batches above the 500-record limit without writing KV", asy
     method: "POST",
     headers: jsonHeaders(bearer()),
     body: JSON.stringify({ trips })
-  }), { INGEST_TOKEN, DATA });
+  }), { ...ACCESS_ENV, DATA });
   assert.equal(response.status, 400);
   const body = await response.json();
   assert.match(body.message, /500/);
@@ -964,11 +1001,110 @@ test("fuel ingestion distinguishes same-day purchases by their observed times", 
     sessions: [], withdrawals: []
   };
   const response = await worker.fetch(apiRequest("/api/ingest?dry=1", {
-    method: "POST", headers: jsonHeaders(bearer(INGEST_TOKEN)), body: JSON.stringify(payload)
-  }), { DATA, INGEST_TOKEN });
+    method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify(payload)
+  }), { ...ACCESS_ENV, DATA });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.dry_run, true);
   assert.deepEqual(body.fuel, { received: 2, inserted: 2, duplicates: 0, ambiguous: 0 });
   assert.equal(DATA.calls.some((call) => call.method === "put"), false);
+});
+
+test("Cloudflare Access login route requires the session and redirects only after JWT validation", async () => {
+  const missing = await worker.fetch(apiRequest("/api/ingest?login=1"), {
+    ...ACCESS_ENV, DATA: memoryKV()
+  });
+  assert.equal(missing.status, 401);
+  assert.equal((await missing.json()).error, "access_required");
+
+  const authorized = await worker.fetch(apiRequest("/api/ingest?login=1", {
+    headers: bearer()
+  }), { ...ACCESS_ENV, DATA: memoryKV() });
+  assert.equal(authorized.status, 303);
+  assert.equal(authorized.headers.get("location"), "https://didi-dash.example.workers.dev/");
+});
+
+test("Cloudflare Access configuration missing fails closed before touching KV", async () => {
+  const DATA = memoryKV();
+  const response = await worker.fetch(apiRequest("/api/ingest", {
+    method: "POST",
+    headers: jsonHeaders(bearer()),
+    body: JSON.stringify({ trips: [{ date: "2026-11-06", start: "09:10", amount: 1000, platform: "didi", min: 0 }] })
+  }), { DATA });
+  assert.equal(response.status, 503);
+  assert.equal(DATA.calls.some(call => call.method === "put"), false);
+});
+
+test("the legacy Bearer token header no longer authenticates production ingestion", async () => {
+  const DATA = memoryKV();
+  const response = await worker.fetch(apiRequest("/api/ingest", {
+    method: "POST",
+    headers: jsonHeaders({ authorization: "Bearer " + "i".repeat(64) }),
+    body: JSON.stringify({ trips: [{ date: "2026-11-06", start: "09:10", amount: 1000, platform: "didi", min: 0 }] })
+  }), { ...ACCESS_ENV, DATA });
+  assert.equal(response.status, 401);
+  assert.equal(DATA.calls.some(call => call.method === "put"), false);
+});
+
+test("history-list modality backfill moves legacy service_type without changing trip identity or observed detail", async () => {
+  const existing = {
+    id: "history-list-backfill-1",
+    date: "2026-11-30", start: "22:10", amount: 2900,
+    km: 2.4, km_source: "actual", min: 9.7,
+    platform: "didi", source: "didi_history", service_type: "Express"
+  };
+  const DATA = memoryKV({ trips: [existing], rewards: [], fuel: [], sessions: [], withdrawals: [] });
+  const response = await worker.fetch(apiRequest("/api/ingest", {
+    method: "POST",
+    headers: jsonHeaders(bearer()),
+    body: JSON.stringify({
+      trips: [{
+        id: existing.id, date: existing.date, start: existing.start, amount: existing.amount,
+        km: null, km_source: "unknown", min: 0, platform: "didi",
+        source: "didi_history", modality: "Express"
+      }]
+    })
+  }), { ...ACCESS_ENV, DATA });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual((await response.json()).trips, {
+    received: 1, inserted: 0, updated: 1, duplicates: 0, ambiguous: 0
+  });
+  const stored = DATA.value().trips[0];
+  assert.equal(stored.id, existing.id);
+  assert.equal(stored.amount, existing.amount);
+  assert.equal(stored.km, existing.km);
+  assert.equal(stored.km_source, "actual");
+  assert.equal(stored.min, existing.min);
+  assert.equal(stored.modality, "Express");
+  assert.equal("service_type" in stored, false);
+});
+
+test("replayed history-list rows cannot downgrade a verified detail source", async () => {
+  const existing = {
+    id: "history-detail-preserve-1",
+    date: "2026-11-30", start: "22:11", amount: 3000,
+    km: 2.8, km_source: "actual", min: 10,
+    duration_seconds: 600, platform: "didi",
+    source: "didi_history_detail", service_type: "Express", detail_verified: true
+  };
+  const DATA = memoryKV({ trips: [existing], rewards: [], fuel: [], sessions: [], withdrawals: [] });
+  const response = await worker.fetch(apiRequest("/api/ingest", {
+    method: "POST", headers: jsonHeaders(bearer()),
+    body: JSON.stringify({
+      trips: [{
+        id: existing.id, date: existing.date, start: existing.start, amount: existing.amount,
+        platform: "didi", source: "didi_history", service_type: "Express"
+      }]
+    })
+  }), { ...ACCESS_ENV, DATA });
+
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).trips.duplicates, 1);
+  const stored = DATA.value().trips[0];
+  assert.equal(stored.source, "didi_history_detail");
+  assert.equal(stored.service_type, "Express");
+  assert.equal(stored.detail_verified, true);
+  assert.equal(stored.km, 2.8);
+  assert.equal(stored.duration_seconds, 600);
 });
