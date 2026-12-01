@@ -168,6 +168,51 @@ test("trusted ingestion stores trips, deduplicates and counts repeated trips onc
   assert.equal(DATA.value().trips.length, 1);
 });
 
+test("verified A22 same-minute dual cards remain separate and replay idempotently", async () => {
+  const DATA = memoryKV();
+  const cards = [
+    { date: "2026-11-25", start: "21:43", amount: 2700, min: 0, platform: "didi", source: "a22_same_minute_pair" },
+    { date: "2026-11-25", start: "21:43", amount: 3400, min: 0, platform: "didi", source: "a22_same_minute_pair" }
+  ];
+  const preview = await worker.fetch(apiRequest("/api/ingest?dry=1", {
+    method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: cards })
+  }), { INGEST_TOKEN, DATA });
+  assert.equal(preview.status, 200);
+  assert.deepEqual((await preview.json()).trips, { received: 2, inserted: 2, updated: 0, duplicates: 0, ambiguous: 0 });
+  assert.equal(DATA.value(), null, "preview must not write");
+  const commit = await worker.fetch(apiRequest("/api/ingest", {
+    method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: cards })
+  }), { INGEST_TOKEN, DATA });
+  assert.equal(commit.status, 201);
+  assert.deepEqual((await commit.json()).trips, { received: 2, inserted: 2, updated: 0, duplicates: 0, ambiguous: 0 });
+  assert.deepEqual(DATA.value().trips.map((row) => row.amount).sort((a, b) => a - b), [2700, 3400]);
+  const replay = await worker.fetch(apiRequest("/api/ingest?dry=1", {
+    method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: cards })
+  }), { INGEST_TOKEN, DATA });
+  assert.deepEqual((await replay.json()).trips, { received: 2, inserted: 0, updated: 0, duplicates: 2, ambiguous: 0 });
+  assert.equal(DATA.value().trips.length, 2);
+});
+test("A22 same-minute pair fails closed when it collides with an unmarked production trip", async () => {
+  const existing = {
+    id: "legacy-2143", date: "2026-11-25", start: "21:43", amount: 2700,
+    km: null, km_source: "unknown", min: 0, platform: "didi", source: "didi_history"
+  };
+  const DATA = memoryKV({ trips: [existing], rewards: [], fuel: [], sessions: [], withdrawals: [] });
+  const cards = [
+    { date: "2026-11-25", start: "21:43", amount: 2700, min: 0, platform: "didi", source: "a22_same_minute_pair" },
+    { date: "2026-11-25", start: "21:43", amount: 3400, min: 0, platform: "didi", source: "a22_same_minute_pair" }
+  ];
+  const preview = await worker.fetch(apiRequest("/api/ingest?dry=1", {
+    method: "POST", headers: jsonHeaders(bearer()), body: JSON.stringify({ trips: cards })
+  }), { INGEST_TOKEN, DATA });
+  assert.equal(preview.status, 200);
+  const body = await preview.json();
+  assert.equal(body.trips.inserted, 0);
+  assert.equal(body.trips.updated, 0);
+  assert.equal(body.trips.duplicates, 0);
+  assert.equal(body.trips.ambiguous, 2);
+  assert.deepEqual(DATA.value().trips, [existing], "preview must not write or replace the legacy record");
+});
 test("trusted ingestion stores rewards separately and discards passenger/location fields", async () => {
   const DATA = memoryKV();
   const response = await worker.fetch(apiRequest("/api/ingest", {

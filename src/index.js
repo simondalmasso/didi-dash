@@ -226,12 +226,21 @@ async function normaliseFuelBatch(items, existingRows) {
   };
 }
 
-function sameTripIdentity(left, right) {
+function sameTripSlot(left, right) {
   return left.date === right.date &&
     left.start === right.start &&
     String(left.platform ?? "").toLowerCase() === String(right.platform ?? "").toLowerCase();
 }
 
+function sameTripIdentity(left, right) {
+  if (!sameTripSlot(left, right)) return false;
+
+  // Two A22 cards rounded to the same minute may be distinct only when both carry this explicit evidence source.
+  if (left.source === "a22_same_minute_pair" && right.source === "a22_same_minute_pair") {
+    return Number(left.amount) === Number(right.amount);
+  }
+  return true;
+}
 function conflictsWithDetailedRide(existing, incoming) {
   if (existing.source !== "didi_history_detail") return false;
   if (incoming.source !== "didi_history_detail") {
@@ -394,6 +403,16 @@ async function normaliseTripBatch(items, existingRows) {
       ...existingRows.map((row, index) => ({ row, bucket: "existing", index })),
       ...rows.map((row, index) => ({ row, bucket: "new", index }))
     ];
+    const mixedPairCollision = candidates.some(({ row }) =>
+      sameTripSlot(row, incoming) &&
+      (row.source === "a22_same_minute_pair") !== (incoming.source === "a22_same_minute_pair")
+    );
+    if (mixedPairCollision) {
+      ambiguous += 1;
+      recordDay(byDay, incoming.date, "trips", "ambiguous");
+      continue;
+    }
+
     const exactMatches = candidates.filter(({ row }) => row.id === incoming.id);
     const matches = exactMatches.length
       ? exactMatches

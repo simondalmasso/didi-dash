@@ -40,13 +40,13 @@ Trip-level kilometres measure only the passenger ride. They are not the vehicle'
 - Rewards count toward gross earnings but not ride count, passenger kilometres, passenger minutes or trip-only activity charts.
 ## Dashboard views
 
-- / is Helio: financial exploration, a Monday–Sunday prime-time matrix and a distance-strategy comparison. The primary provisional cash KPI remains trip earnings minus recorded fuel purchases, with rewards excluded from that headline. The distance recommendation ranks only bands that meet the sample and duration-coverage thresholds; it is gross passenger-hour performance, not net profit.
+- / is Helio: financial exploration, a Monday–Sunday prime-time matrix and the evidence-gated MOTOR DE RECOMENDACIÓN. The distance comparison ranks only bands that meet sample and same-trip duration coverage thresholds; it is descriptive gross passenger-hour performance, not a demand forecast or net-profit recommendation. Six historical records on /trips/ remain GLOBAL and independent of the selected period.
 - /fuel/ is the dedicated fuel board: paid purchases, observed litres and effective price, measured/reference consumption, and clearly labelled partial fuel-cost estimates.
 - /panel/ preserves the previous general dashboard.
 - /inputs/ contains local-only fuel tickets, odometer work sessions, fixed-cost settings, one-off expenses and YPF price history.
 - /trips/ contains the ride history, rewards, JSON backup and CSV export.
 - Navigation uses one shared HTML/JavaScript source. The Worker rewrites /inputs/, /trips/, /panel/ and /fuel/ paths to index.html, while the browser selects the requested view from the original URL. This keeps one implementation and preserves same-origin local-storage entries.
-- Period filters are deep links: TODO is the default (no `range` parameter; `range=all` is accepted), HOY uses `range=1`, and every represented calendar month across trips, rewards, fuel, work sessions, withdrawals and dated one-off expenses gets its own month button (`range=2026-11`). The current month is always available, even before its first record. Months are sorted oldest first and use calendar boundaries. Legacy `range=7` and `range=30` shared URLs keep working; undated fuel remains in cash totals for every period but is not assigned to a month. Refreshing or sharing a filtered URL keeps the same period, and navigation preserves it across views.
+- Period filters are hierarchical and shareable: GLOBAL is the default, followed by AÑO, MES and DÍA. URLs use period=year/month/day with year, month and day fields. The same period synchronizes across Helio, Historial, Nafta and Panel and is preserved by navigation. Calendar bounds are inclusive; the current year/month stop at today. Undated fuel remains in cash totals for every period but is not assigned to a dated bucket. Legacy range=7, range=30 and range=YYYY-MM links remain supported.
 - The active navigation link is selected from the current route and exposes `aria-current=page`. The secondary cash KPI is labelled explicitly as including rewards and subtracting recorded fuel purchases and other entered costs.
 
 ## Dashboard contents
