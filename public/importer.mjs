@@ -134,20 +134,32 @@ export function buildImportPayload(input, { includeLocalSessions = false } = {})
 }
 
 
-export async function submitImportPayload(payload, { credential, dryRun = false, fetchImpl = globalThis.fetch } = {}) {
-  if (typeof credential !== "string" || credential.trim().length < 16) {
-    throw new Error("Ingresá la credencial privada para continuar.");
-  }
+export async function submitImportPayload(payload, { dryRun = false, fetchImpl = globalThis.fetch } = {}) {
   if (typeof fetchImpl !== "function") throw new TypeError("fetch implementation is required");
   const response = await fetchImpl(dryRun ? "/api/ingest?dry=1" : "/api/ingest", {
-    method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error",
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store, max-age=0", "Authorization": "Bearer " + credential.trim() },
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {
+      "Accept": "application/json",
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store, max-age=0"
+    },
     body: JSON.stringify(payload)
   });
+  const contentType = response.headers.get("content-type") ?? "";
+  if (response.redirected || !contentType.toLowerCase().includes("application/json")) {
+    throw new Error("Cloudflare Access: iniciá sesión con la cuenta autorizada y repetí la vista previa.");
+  }
   const raw = await response.text();
   let result = {};
-  try { result = raw ? JSON.parse(raw) : {}; } catch { throw new Error("El Worker devolvió una respuesta que no es JSON válido."); }
-  if (JSON.stringify(result).includes(credential.trim())) throw new Error("El Worker devolvió una respuesta insegura; se descartó sin mostrarla.");
-  if (!response.ok) throw new Error(result.message || result.error || ("HTTP " + response.status));
+  try { result = raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error("El Worker devolvió una respuesta que no es JSON válido."); }
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("Cloudflare Access: iniciá sesión con la cuenta autorizada para importar.");
+    }
+    throw new Error(result.message || result.error || ("HTTP " + response.status));
+  }
   return result;
 }

@@ -5,7 +5,7 @@ Mobile-first, public read-only dashboard for DiDi/Uber driving, ride earnings, r
 ## Access, privacy and data model
 
 - Dashboard and JSON read APIs are public. Anyone with the URL can view and export the ledger.
-- Browser writes are rejected. The only write endpoint is `POST /api/ingest`, protected by a private `INGEST_TOKEN` bearer secret.
+- Browser writes are rejected everywhere except the single ingestion route. Cloudflare Access protects only didi-dash.simondalmasso44.workers.dev/api/ingest; public GET APIs and the dashboard remain public. The Worker verifies the signed Cf-Access-Jwt-Assertion (RS256, issuer, audience, expiry and the one allowlisted email). No browser Bearer token is used.
 - Passenger names, phone numbers, pickup/drop-off addresses and location fields are discarded by the record normalizers and are never persisted.
 - Cloudflare Workers KV stores the ledger under a single `ledger:v1` key.
 - Exact record IDs are deduplicated. Trip re-ingestion can enrich one incomplete record when date, start time and platform identify exactly one existing trip. A confirmed DiDi detail is authoritative for the final driver amount; if its amount differs from the history-list amount, the existing row is corrected while preserving its ID. It preserves the original ID and fills missing kilometres and/or duration. If more than one trip matches that identity, the record is not inserted or merged; the response increments `ambiguous` so the collision can be reviewed.
@@ -63,7 +63,7 @@ Trip-level kilometres measure only the passenger ride. They are not the vehicle'
 - Static assets: `public/`
 - KV binding: `DATA` → `didi-dash-data`
 - KV key: `ledger:v1`
-- Only Worker secret: `INGEST_TOKEN`
+- Cloudflare Access variables: CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, CF_ACCESS_ALLOWED_EMAIL, and CF_ACCESS_SERVICE_TOKEN_CLIENT_ID. These are issuer/audience/identity configuration, not secrets. The service-token Client ID is allowlisted by exact common_name claim; its Client Secret is held only in Windows Credential Manager.
 
 ## Deploy
 
@@ -71,15 +71,9 @@ Production deploy is automated by GitHub Actions on successful pushes to `main`.
 
 ## Private ingestion
 
-`POST /api/ingest`
+POST /api/ingest is protected by the Cloudflare Access application for the exact path. Sign in once through the dashboard link /api/ingest?login=1; Cloudflare Access establishes the browser Access session. Same-origin preview and commit requests include that session automatically. The Worker validates the signed Cf-Access-Jwt-Assertion against the configured issuer, audience, signature, expiry and one allowlisted email. No Authorization Bearer header or INGEST_TOKEN is used.
 
-Headers:
-
-```
-Authorization: Bearer <INGEST_TOKEN>
 Content-Type: application/json
-```
-
 A request accepts up to 500 total records:
 
 ```json
@@ -149,7 +143,7 @@ npm test
 
 ## Detailed DiDi trip analytics
 
-A DiDi detail import may include `service_type`, exact `duration_seconds`, `fare_breakdown`, `fare_total_ars`, `adjusted_from_ars`, `earnings_adjusted` and `detail_verified`. The fare object is independently whitelisted to distance, time, waiting, dynamic base, differential price and tariff reimbursement. Unknown nested fields are discarded. Conflicting non-null fare details are classified ambiguous rather than overwriting existing values.
+A history-list import (source didi_history) may preserve the label visibly shown on the list as modality. It does not provide verified service_type, kilometres, duration or fare detail. Only a detail import (source didi_history_detail) may supply service_type, exact duration_seconds, fare_breakdown, fare_total_ars, adjusted_from_ars, earnings_adjusted and detail_verified. The fare object is independently whitelisted to distance, time, waiting, dynamic base, differential price and tariff reimbursement. Unknown nested fields are discarded. Conflicting non-null fare details are classified ambiguous rather than overwriting existing values.
 
 The ride history includes a daily journey timeline with start time, amount, exact duration, estimated end, actual passenger kilometres and fare-component chips. Inter-trip gaps are shown as unclassified unless a synchronized work session provides evidence; they are not inferred to be waiting or online time. A trip with `detail_verified=false` remains visible with a partial-detail indicator.
 
@@ -157,13 +151,14 @@ See [the current data status](docs/DATA-STATUS.md) for the 2026-11-14 A22 reconc
 
 ## Browser-native private import
 
-The import dialog lives on `/trips/`. Select a structured JSON backup and enter the private `INGEST_TOKEN` into the password field. The field value exists only in the open dialog's memory; it is cleared when the dialog closes or the import completes. It is never stored in `localStorage`, included in the payload, or written to logs.
+The import dialog lives on /trips/. Select a structured JSON backup and use Iniciar sesión en Cloudflare Access once. The link opens the Access-protected ingestion path in a new tab; after successful sign-in it returns to the dashboard. Return to the original tab to generate the preview. No token or password is pasted into the dashboard, browser storage, import file or request headers.
 
-The browser first sends the sanitized, field-whitelisted payload as an authenticated dry-run preview to the same-origin `POST /api/ingest?dry=1` using the bearer header. The Worker normalizes and classifies the exact records without writing KV. The UI enables commit only after a successful preview; a separate confirmation is required before `POST /api/ingest`. If a commit response is lost or uncertain, refresh `/api/export` before retrying.
+Automated TIRÓN ingestion uses scripts/tiron/invoke-ingest.ps1 -Mode preview|commit -PayloadPath <path>. It reads the Cloudflare Access Client ID and Client Secret from Windows Credential Manager targets didi-dash/CF_ACCESS_CLIENT_ID and didi-dash/CF_ACCESS_CLIENT_SECRET, keeps them in process memory, and sends the CF-Access-Client-Id and CF-Access-Client-Secret headers. The Worker accepts only the exact configured Client ID from the signed common_name claim.
 
+The browser sends the sanitized, field-whitelisted payload as a same-origin POST /api/ingest?dry=1. The Access session cookie is handled by the browser; Cloudflare adds its signed assertion and the Worker verifies its signature, issuer, audience, expiry and exact allowlisted email using the published JWKS. The Worker normalizes and classifies the exact records without writing KV. The UI enables commit only after a successful preview; a separate confirmation is required before POST /api/ingest. If a commit response is lost or uncertain, refresh /api/export before retrying.
 Undated fuel purchases are retained only when the source supplies a stable record ID. Their total affects cash arithmetic but they are not assigned to a day/month and do not enter tank-to-tank consumption. A missing date is never inferred.
 
-Production deployment is automated by GitHub Actions after tests pass on `main`. The workflow obtains `INGEST_TOKEN` from the repository secret for deployment. Local `npm run deploy` requires `INGEST_TOKEN` to be supplied explicitly in the process environment; the script does not read credentials from browser storage or plaintext profile files.
+Production deployment is automated by GitHub Actions after tests pass on main. The deploy uses the Cloudflare API token and account ID only. The ingestion route is protected separately by the Cloudflare Access application; deployment does not create, read or rotate an ingestion credential.
 
 ## Data Fina — real fare breakdown and operating picture
 
@@ -171,4 +166,4 @@ The Trips view includes a live data-fina section: registered cash net, a locally
 
 Canonical trip detail uses modality and breakdown with source actual and a components list. Six component codes are supported because DiDi's actual detail screen includes a separate waiting-fare line: distancia, tiempo, espera, base_dinamica, diferencial, and reembolso_tarifario. See docs/DATA-FINA-SCHEMA.md.
 
-The component bar includes only actual breakdowns that reconcile to trip amount within ARS 2. Missing or null lines are absent, not zero. A partial trip remains unallocated until reconciled. The current snapshot is documented in docs/DATA-STATUS.md: 209 trips / ARS 800,900 gross, ARS 109,300 rewards, ARS 200,000 recorded fuel purchases and 17 reconciled detail breakdowns from the 14 November source. No synchronized sessions exist, so the hourly KPI is per reported trip-time hour, never connected-hour productivity. Undated fuel purchases affect cash but are never assigned to a day or month.
+The component bar includes only actual breakdowns that reconcile to trip amount within ARS 2. Missing or null lines are absent, not zero. A partial trip remains unallocated until reconciled. The 2026-11-15 snapshot associated with this historical section is documented in docs/DATA-STATUS.md. The latest live snapshot is at the top of that file. No synchronized sessions exist, so the hourly KPI is per reported trip-time hour, never connected-hour productivity. Undated fuel purchases affect cash but are never assigned to a day or month.

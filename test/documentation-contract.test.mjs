@@ -15,7 +15,8 @@ test("agent contract records privacy, safe preview/commit, fuel and verification
   assert.match(agents, /docs\/DATA-STATUS\.md/);
   assert.match(agents, /passenger names, phone numbers, pickup\/drop-off addresses/i);
   assert.match(agents, /\?dry=1/);
-  assert.match(agents, /dialog.*memory|memory.*dialog/i);
+  assert.match(agents, /Access session/i);
+  assert.doesNotMatch(agents, /Authorization: Bearer INGEST_TOKEN|INGEST_TOKEN into a password/i);
   assert.doesNotMatch(agents, /DPAPI|local Companion/i);
   assert.match(agents, /undated.*stable id/i);
   assert.match(agents, /npm test/);
@@ -36,14 +37,15 @@ test("data status records the A22 2026-11-14 production reconciliation without p
   assert.doesNotMatch(status, /\b\d{2,4} [A-Z][a-z]+ \d{1,4},/);
 });
 
-test("README documents detailed trip fields, browser-memory credential, and preview", () => {
+test("README documents detailed trip fields, Cloudflare Access session, and preview", () => {
   assert.match(readme, /duration_seconds/);
   assert.match(readme, /fare_breakdown/);
   assert.match(readme, /daily journey timeline/i);
   assert.match(readme, /unclassified/i);
-  assert.match(readme, /dialog.*memory/i);
+  assert.match(readme, /Access session cookie/i);
+  assert.doesNotMatch(readme, /Authorization: Bearer|Bearer <|password field|INGEST_TOKEN repository secret|INGEST_TOKEN into/i);
   assert.doesNotMatch(readme, /DPAPI|Companion/);
-  assert.match(readme, /authenticated dry-run preview/i);
+  assert.match(readme, /same-origin POST \/api\/ingest\?dry=1/i);
   assert.match(readme, /GET \/api\/withdrawals/);
   assert.match(oldPlan, /Historical proposal — superseded for v1/);
 });

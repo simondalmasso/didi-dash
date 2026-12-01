@@ -23,17 +23,17 @@ Before changing the ledger, Worker, extractor or dashboard, read this file and `
 ## API and write path
 
 - Public reads: `GET /api/trips`, `/api/rewards`, `/api/fuel`, `/api/sessions`, `/api/withdrawals`, `/api/export`, `/api/health`.
-- The only write path is authenticated `POST /api/ingest` with `Authorization: Bearer INGEST_TOKEN`.
+- The only write path is POST /api/ingest. Cloudflare Access protects only the exact ingestion path; the Worker independently verifies Cf-Access-Jwt-Assertion with RS256, remote JWKS, exact issuer and audience, expiry, and the one configured email allowlist. Missing/invalid Access configuration fails closed. Public GET APIs remain public.
 - Use the deployed `?dry=1` preview first. It must normalize and classify exactly as commit does and must not write KV.
 - Commit only after reviewing the preview counts, by-day classifications and ambiguities.
 - The import dialog accepts a structured JSON file, applies its field whitelist, and sends only the sanitized payload to the same-origin `/api/ingest` endpoint.
-- The user enters `INGEST_TOKEN` into a password input. Keep it only in dialog/session memory; clear it when the dialog closes or import finishes. Never put it in localStorage, HTML source, import JSON, logs, screenshots, chat or committed files.
+- The import dialog links to /api/ingest?login=1 for a top-level Cloudflare Access sign-in. After sign-in, same-origin fetch requests use the browser Access session. Automated TIRÓN ingestion uses a separate Cloudflare Access Service Token: the Worker accepts only its exact Client ID in the signed common_name claim, and scripts/tiron/invoke-ingest.ps1 reads the Client ID/Secret from Windows Credential Manager. No Bearer header, password input, localStorage credential, import-file secret, or manual token entry exists. Never weaken Access validation or add a public write fallback.
 - Preview must call authenticated `POST /api/ingest?dry=1`; commit must call the same endpoint without `dry=1`, only after explicit user confirmation. No local helper process is part of v1.
 
 ## Phone extraction (A22)
 
 - The only operational extraction path is TIRÓN in `scripts/tiron/`; the full procedure and its validation gates are in `docs/EXTRACCION-A22.md`. There is no structured exportable source on the current install (verified 2026-11-15: release build blocks `run-as`, `allowBackup=false`, data providers are not exported). Do not re-probe those paths.
-- History-list captures enter as `source: didi_history` (date, start, amount, platform). The per-trip detail screen is the only source for kilometres, duration, service type and fare breakdown (`didi_history_detail`).
+- History-list captures use source didi_history with date, start, amount, platform, and the visible ride label as modality. They never supply kilometres, duration, service_type, fare totals, fare components, or detail_verified. The per-trip detail screen is the only source for those detail fields (didi_history_detail).
 - Detail screens show pickup/drop-off addresses: crop captures to the numeric zone or discard them immediately after transcription. Never persist frames that contain addresses.
 - Raw screenshots and unrestricted OCR are processed in memory only. Before an input frame is OCR-processed, its on-disk copy is replaced with a solid privacy mask; only then is the in-memory source OCR-processed and a selectively restored, masked frame written.
 - Persist only allowlisted OCR boxes (date, time, modality, amount, numeric km/min) and normalized trip fields. Raw OCR text and unknown rows must never enter OCR JSON, ledger.csv, candidatos.csv or filas_sin_parsear.csv. Existing OCR JSON is always regenerated, never trusted as a cache.

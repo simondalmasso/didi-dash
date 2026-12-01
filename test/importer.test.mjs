@@ -129,39 +129,38 @@ test("fuel import preserves explicitly identified undated cash purchases", () =>
 });
 
 
-test("import request keeps its credential in the Authorization header and previews without writing", async () => {
+test("import preview uses the same-origin Cloudflare Access session without a bearer secret", async () => {
   let captured = null;
-  const credential = "private-session-credential-value";
-  const response = await submitImportPayload({ trips: [{ id: "t1" }] }, {
-    credential, dryRun: true,
+  const result = await submitImportPayload({ trips: [{ id: "t1" }] }, {
+    dryRun: true,
     fetchImpl: async (url, init) => {
       captured = { url, init };
-      return new Response(JSON.stringify({ ok: true, dry_run: true, trips: { inserted: 1 } }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, dry_run: true, trips: { inserted: 1 } }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(captured.url, "/api/ingest?dry=1");
   assert.equal(captured.init.method, "POST");
   assert.equal(captured.init.credentials, "same-origin");
   assert.equal(captured.init.cache, "no-store");
-  assert.equal(captured.init.headers.Authorization, "Bearer " + credential);
+  assert.equal("Authorization" in captured.init.headers, false);
   assert.deepEqual(JSON.parse(captured.init.body), { trips: [{ id: "t1" }] });
-  assert.equal(response.dry_run, true);
-  assert.equal(JSON.stringify(response).includes(credential), false);
+  assert.equal(result.dry_run, true);
 });
 
-test("import commit posts to the same-origin API and rejects responses containing its credential", async () => {
+test("import commit uses the Access cookie session and refuses non-JSON login pages", async () => {
   let captured = null;
-  const credential = "private-session-credential-value";
   const result = await submitImportPayload({ rewards: [{ id: "r1" }] }, {
-    credential,
     fetchImpl: async (url, init) => {
       captured = { url, init };
-      return new Response(JSON.stringify({ ok: true, dry_run: false, inserted: 1 }), { status: 201 });
+      return new Response(JSON.stringify({ ok: true, dry_run: false, inserted: 1 }), { status: 201, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(captured.url, "/api/ingest");
-  assert.equal(captured.init.headers.Authorization, "Bearer " + credential);
+  assert.equal(captured.init.credentials, "same-origin");
+  assert.equal("Authorization" in captured.init.headers, false);
   assert.equal(result.dry_run, false);
-  await assert.rejects(() => submitImportPayload({}, { credential, fetchImpl: async () => new Response(JSON.stringify({ echo: credential }), { status: 200 }) }), /respuesta insegura/i);
-  await assert.rejects(() => submitImportPayload({}, { credential: "short" }), /credencial privada/i);
+  await assert.rejects(
+    () => submitImportPayload({}, { fetchImpl: async () => new Response("<html>Access login</html>", { status: 200, headers: { "content-type": "text/html" } }) }),
+    /Cloudflare Access/i
+  );
 });

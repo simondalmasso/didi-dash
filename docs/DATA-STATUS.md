@@ -1,3 +1,51 @@
+# Snapshot vigente — producción verificada el 2026-12-01
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker de producción. Export posterior al Confirm: 2026-12-01T06:45:14.108Z (UTC), schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Antes (PRE) | Después (POST) | Delta |
+|---|---:|---:|---:|
+| Viajes | 356 | **493** | +137 |
+| Bruto de viajes | ARS 1.351.666 | **ARS 1.903.666** | +ARS 552.000 |
+| Recompensas | 7 / ARS 109.300 | 7 / ARS 109.300 | 0 |
+| Combustibles | 12 / ARS 380.000 | 12 / ARS 380.000 | 0 |
+| Sesiones sincronizadas | 0 | 0 | 0 |
+| Retiros | 0 | 0 | 0 |
+
+### A22 — extracción TIRÓN e ingesta confirmada (2026-12-01)
+
+**Fuente:** Samsung Galaxy A22 SM-A225M, DiDi Conductor; ADB + TIRÓN/RapidOCR/ONNX local. La captura completa terminó con tres frames consecutivos sin cambios: **69 frames redactados** (8 de muestra + 61 adicionales). Se reconstruyeron 139 tarjetas; 137 pasaron los controles y se importaron. Se excluyeron 2 tarjetas marcadas revisar y 53 fragmentos parciales/sin parsear. No se almacenaron capturas originales, OCR libre ni datos personales de pasajeros.
+
+| Fecha | Viajes insertados | Bruto |
+|---|---:|---:|
+| 2026-11-25 | 19 | ARS 68.000 |
+| 2026-11-26 | 21 | ARS 70.400 |
+| 2026-11-27 | 14 | ARS 53.100 |
+| 2026-11-28 | 34 | ARS 165.100 |
+| 2026-11-29 | 21 | ARS 84.900 |
+| 2026-11-30 | 19 | ARS 74.900 |
+| 2026-12-01 | 9 | ARS 35.600 |
+| **Total** | **137** | **ARS 552.000** |
+
+En la lista se observaron 122 rótulos Express y 15 modalidades que no pudieron confirmarse. No se observaron km ni duraciones en esta pasada: permanecen como desconocidos (km=null, km_source=unknown; min=0 es solo el placeholder que exige el contrato actual, no una duración medida). No se crearon componentes de tarifa ni se estimaron recorridos.
+
+**Preview:** HTTP 200, dry_run=true; 137 recibidos / 137 insertables, 0 updates, 0 duplicados, 0 ambiguos. Confirmación explícita: HTTP 201; 137 insertados, 0 updates, 0 duplicados y 0 ambiguos. Se usó el mismo payload en ambas llamadas; SHA-256 c27d7c3c37fd61a43bcd77bcb10939d6186f5abdc5c357bfb257311a49581af3.
+
+**Backups y evidencia externos al repositorio:**
+- PRE: C:Tempdidi-dash-evidencea22-20261201preledger-20261201-063140.json; SHA-256 daa01c2be81151c86feb5ccc49e35cac781a631d21fa66938b0c4195ff787070.
+- POST: C:Tempdidi-dash-evidencea22-20261201postledger-20261201-064515.json; SHA-256 1e0a53e7aacd253c7905a62f68054373c01bda266e8ee34b8ff67f33b6f3218d.
+- Recibos y conciliación: C:Tempdidi-dash-evidencea22-20261201preview-receipt.json, commit-receipt.json, post-reconciliation.json.
+- Payload validado: C:Tempdidi-dash-evidencea22-20261201payload-137-trips.json.
+- Watermark avanzado tras reconciliación al último viaje insertado: 2026-12-01 02:14, ARS 3.700, ID 7211b212395ccf0848a4420d8c928dc0e851733751040793eba33e436cf5d841.
+
+**Conciliación:** los 356 viajes previos permanecen sin cambios; los 137 IDs nuevos están presentes; recompensas, combustible, sesiones y retiros no cambiaron. Todas las colecciones permanecen completas. Producción conserva health/KV operativo.
+
+### Corrección de procedencia y autenticación — cambio de código en curso
+
+La adquisición desde historial de lista usa source=didi_history: el rótulo visible de la lista se normaliza como modality; service_type, km, duración y desglose quedan reservados a source=didi_history_detail. Se detectaron registros históricos de lista donde el rótulo quedó guardado en service_type; la rama de corrección añade una migración idempotente hacia modality, preservando ID, importe y métricas de detalle existentes. La migración productiva requiere Preview y reconciliación separados.
+
+El diseño de autenticación retira el Bearer del formulario/deploy y protege solo /api/ingest con Cloudflare Access. El Worker verifica el JWT firmado mediante JWKS, issuer, audience, expiración y una única identidad allowlisted. El sitio y las APIs GET se mantienen públicos. Este cambio de código todavía no se declara desplegado: requiere configurar la aplicación/política Access de path exacto en Cloudflare Zero Trust, incorporar el issuer y audience reales y después ejecutar deploy + smoke test en producción.
+
+---
 # Estado de datos — Didi Dash
 
 ## Snapshot vigente — producción verificada el 2026-11-24
