@@ -32,20 +32,25 @@ export function dashboardApiUrl(path, nonce) {
 }
 
 
+export const DASHBOARD_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 export function dashboardRangeFromSearch(search = "") {
   const params = new URLSearchParams(String(search || ""));
   const value = params.get("range");
   if (value === "all") return 0;
+  if (typeof value === "string" && DASHBOARD_MONTH_RE.test(value)) return value;
   const range = Number(value);
-  return [1, 7, 30].includes(range) ? range : 30;
+  return [1, 7, 30].includes(range) ? range : 0;
 }
 
 export function dashboardUrlWithRange(pathname, search, hash, range) {
   const days = Number(range);
-  if (![0, 1, 7, 30].includes(days)) throw new Error("Unsupported dashboard range");
+  const month = typeof range === "string" && DASHBOARD_MONTH_RE.test(range) ? range : null;
+  if (!month && ![0, 1, 7, 30].includes(days)) throw new Error("Unsupported dashboard range");
   const params = new URLSearchParams(String(search || ""));
-  if (days === 30) params.delete("range");
-  else params.set("range", days === 0 ? "all" : String(days));
+  if (month) params.set("range", month);
+  else if (days === 0) params.delete("range");
+  else params.set("range", String(days));
   const query = params.toString();
   return String(pathname || "/") + (query ? "?" + query : "") + String(hash || "");
 }
@@ -55,10 +60,12 @@ function validDate(value) {
 }
 
 export function selectFuelPurchasesForPeriod(fuelLogs, { range = 30, from = null, to = null } = {}) {
+  const month = typeof range === "string" && DASHBOARD_MONTH_RE.test(range) ? range : null;
   return (Array.isArray(fuelLogs) ? fuelLogs : []).filter((row) => {
     if (amount(row?.total_ars) <= 0) return false;
     if (!row?.date || range === 0) return true;
     if (!validDate(row.date)) return false;
+    if (month) return row.date.startsWith(month);
     return (!from || row.date >= from) && (!to || row.date <= to);
   });
 }
