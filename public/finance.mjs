@@ -90,7 +90,7 @@ export function dashboardRangeBounds(range, today = new Date().toISOString().sli
 
 export function dashboardMonthOptions(collections = {}, today = new Date().toISOString().slice(0, 10)) {
   const months = new Set([today.slice(0, 7)]);
-  for (const key of ["trips", "rewards", "fuel", "sessions", "oneOffExpenses"]) {
+  for (const key of ["trips", "rewards", "fuel", "sessions", "withdrawals", "oneOffExpenses"]) {
     const rows = Array.isArray(collections[key]) ? collections[key] : [];
     for (const row of rows) {
       if (validDate(row?.date)) months.add(row.date.slice(0, 7));

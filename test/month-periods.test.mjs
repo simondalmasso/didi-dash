@@ -57,12 +57,13 @@ test("month controls include only represented months, sorted oldest first, plus 
     trips: [{ date: "2026-11-30" }, { date: "2026-10-31" }],
     rewards: [{ date: "2026-11-20" }],
     fuel: [{ date: "2026-09-28" }, { date: null }],
-    sessions: [{ date: "2026-12-01" }]
+    sessions: [{ date: "2026-12-01" }],
+    withdrawals: [{ date: "2026-08-12" }]
   }, "2026-12-01");
   assert.deepEqual(options.map(({ value }) => value), [
-    "2026-09", "2026-10", "2026-11", "2026-12"
+    "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"
   ]);
-  assert.deepEqual(options.map(({ label }) => label), ["SEP", "OCT", "NOV", "DIC"]);
+  assert.deepEqual(options.map(({ label }) => label), ["AGO", "SEP", "OCT", "NOV", "DIC"]);
 });
 
 test("month fuel filtering keeps undated cash purchases but isolates dated purchases", () => {

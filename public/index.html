@@ -1729,6 +1729,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
       rewards: state.rewards,
       fuel: [...state.fuel, ...localSettings.fuelLogs],
       sessions: [...state.sessions, ...localSettings.vehicleSessions],
+      withdrawals: state.withdrawals,
       oneOffExpenses: localSettings.oneOffExpenses
     }, isoToday);
     document.querySelectorAll("[data-month-options]").forEach((container) => {
