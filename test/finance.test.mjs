@@ -364,6 +364,18 @@ test("cash projection includes undated fuel purchases for every selected period"
   assert.equal(purchases.reduce((sum, row) => sum + row.total_ars, 0), 110000);
 });
 
+test("month period selection keeps undated fuel in cash and filters dated rows to the calendar month", () => {
+  const purchases = selectFuelPurchasesForPeriod([
+    { date: null, total_ars: 30000 },
+    { date: "2026-11-10", total_ars: 20000 },
+    { date: "2026-10-31", total_ars: 15000 },
+    { date: "2026-12-01", total_ars: 5000 }
+  ], { range: "2026-11", from: "2026-11-01", to: "2026-11-30" });
+
+  assert.equal(purchases.length, 2);
+  assert.equal(purchases.reduce((sum, row) => sum + row.total_ars, 0), 50000);
+});
+
 test("consumption KPI labels road-test reference until tank-to-tank data exists", () => {
   const result = calculateProfitability({
     trips: [{ date: "2026-11-10", amount: 10000, km: 10, km_source: "actual" }],
@@ -388,17 +400,22 @@ test("primary trip net subtracts fuel purchases from trip income only", async ()
 });
 
 
-test("dashboard range parser supports today, week, month, all and safe fallback", async () => {
+test("dashboard range parser supports today, legacy windows, calendar months, all and a Todo default", async () => {
   const { dashboardRangeFromSearch } = await import("../public/finance.mjs");
-  assert.equal(dashboardRangeFromSearch(""), 30);
+  assert.equal(dashboardRangeFromSearch(""), 0);
   assert.equal(dashboardRangeFromSearch("?range=1"), 1);
   assert.equal(dashboardRangeFromSearch("?range=7"), 7);
   assert.equal(dashboardRangeFromSearch("?range=30"), 30);
   assert.equal(dashboardRangeFromSearch("?range=all"), 0);
-  assert.equal(dashboardRangeFromSearch("?range=invalid"), 30);
+  assert.equal(dashboardRangeFromSearch("?range=invalid"), 0);
+  assert.equal(dashboardRangeFromSearch("?range=2026-11"), "2026-11");
+  assert.equal(dashboardRangeFromSearch("?range=2026-02"), "2026-02");
+  assert.equal(dashboardRangeFromSearch("?range=2026-13"), 0);
+  assert.equal(dashboardRangeFromSearch("?range=2026-1"), 0);
+  assert.equal(dashboardRangeFromSearch("?range=26-11"), 0);
 });
 
-test("dashboard range URLs preserve other query values and fragments", async () => {
+test("dashboard range URLs preserve other query values, fragments and month deep links", async () => {
   const { dashboardUrlWithRange } = await import("../public/finance.mjs");
   assert.equal(
     dashboardUrlWithRange("/trips/", "?source=share&range=30", "#latest", 7),
@@ -406,10 +423,17 @@ test("dashboard range URLs preserve other query values and fragments", async () 
   );
   assert.equal(
     dashboardUrlWithRange("/inputs/", "?source=share&range=7", "", 30),
-    "/inputs/?source=share"
+    "/inputs/?source=share&range=30"
   );
-  assert.equal(dashboardUrlWithRange("/", "", "", 0), "/?range=all");
+  assert.equal(dashboardUrlWithRange("/", "", "", 0), "/");
+  assert.equal(dashboardUrlWithRange("/", "?range=2026-11", "", 0), "/");
+  assert.equal(dashboardUrlWithRange("/", "", "", "2026-11"), "/?range=2026-11");
+  assert.equal(
+    dashboardUrlWithRange("/fuel/", "?source=share", "#hoy", "2026-12"),
+    "/fuel/?source=share&range=2026-12#hoy"
+  );
   assert.throws(() => dashboardUrlWithRange("/", "", "", 14), /Unsupported dashboard range/);
+  assert.throws(() => dashboardUrlWithRange("/", "", "", "2026-13"), /Unsupported dashboard range/);
 });
 
 
