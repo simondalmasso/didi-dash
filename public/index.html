@@ -207,6 +207,10 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
 
 .trip-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.55fr);gap:9px;margin:12px 0}.trip-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.trip-pagination .row{gap:8px}.trip-pagination button{padding:8px 13px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:520px){.trip-tools{grid-template-columns:1fr}.trip-pagination{align-items:flex-start;flex-direction:column}}
 
+.period{flex-wrap:wrap;max-width:100%}
+.period-months{display:flex;gap:2px;min-width:0;max-width:min(58vw,760px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.period .period-months button{flex:0 0 auto;white-space:nowrap;padding:9px 12px}
+@media(max-width:760px){.period-months{flex:1 1 100%;width:100%;max-width:100%}.period .period-months button{flex:0 0 auto}}
 .history-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:760px){.history-actions{width:100%;justify-content:flex-start}.history-actions .period{width:auto;flex:1;min-width:0}.history-actions .period button{flex:1}}
 
@@ -229,24 +233,14 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
       </nav>
       <div class="toolbar" data-area="dashboard">
         <div><strong>Panel general</strong><div class="subhead" style="margin:4px 0 0">Ingresos, nafta y rendimiento del Etios.</div></div>
-        <div class="period" aria-label="Período del panel">
-          <button type="button" data-range="1">Hoy</button>
-          <button type="button" data-range="7">7 días</button>
-          <button type="button" data-range="30" class="active">30 días</button>
-          <button type="button" data-range="0">Todo</button>
-        </div>
+        <div class="period" data-period-controls aria-label="Período del panel"><button type="button" data-range="all">TODO</button><button type="button" data-range="1">HOY</button><div class="period-months" data-month-options></div></div>
       </div>
       <div class="toolbar" data-area="inputs">
         <div><strong>Inputs</strong><div class="subhead" style="margin:4px 0 0">Cargas, costos y turnos del vehículo.</div></div>
       </div>
       <div class="toolbar" data-area="history">
         <div><strong>Historial de viajes</strong><div class="subhead" style="margin:4px 0 0">Viajes y recompensas registrados.</div></div>
-        <div class="history-actions"><div class="period" aria-label="Período del historial">
-          <button type="button" data-range="1">Hoy</button>
-          <button type="button" data-range="7">7 días</button>
-          <button type="button" data-range="30" class="active">30 días</button>
-          <button type="button" data-range="0">Todo</button>
-        </div>
+        <div class="history-actions"><div class="period" data-period-controls aria-label="Período del historial"><button type="button" data-range="all">TODO</button><button type="button" data-range="1">HOY</button><div class="period-months" data-month-options></div></div>
       </div>
       </div>
       <section class="hero-panel" data-area="dashboard">
@@ -479,12 +473,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
       </section>
       <div class="toolbar" data-area="fuel">
         <div><strong>Nafta · costos y consumo</strong><div class="subhead" style="margin:4px 0 0">Compras registradas, litros observados y consumo calculado por evidencia.</div></div>
-        <div class="period" aria-label="Período de combustible">
-          <button type="button" data-range="1">Hoy</button>
-          <button type="button" data-range="7">7 días</button>
-          <button type="button" data-range="30" class="active">30 días</button>
-          <button type="button" data-range="0">Todo</button>
-        </div>
+        <div class="period" data-period-controls aria-label="Período de combustible"><button type="button" data-range="all">TODO</button><button type="button" data-range="1">HOY</button><div class="period-months" data-month-options></div></div>
       </div>
       <section class="grid kpis" data-area="fuel" id="fuel-dashboard-kpis">
         <div class="kpi"><div class="label">Gasto en compras</div><div id="fuel-board-spend" class="value">—</div><div id="fuel-board-count" class="hint">Tickets registrados</div></div>
@@ -526,7 +515,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
     </main>
   </div>
 <script type="module">
-import { calculateProfitability, calculateTripNetAfterFuel, dashboardApiUrl, dashboardPageFromPath, dashboardRangeFromSearch, dashboardUrlWithRange, ETIOS_BASELINE_L_PER_100KM, summarizeEarnings, createWorkSession, createFuelEntry, mergePriceHistory, selectFuelPurchasesForPeriod } from "/finance.mjs";
+import { calculateProfitability, calculateTripNetAfterFuel, dashboardApiUrl, dashboardPageFromPath, dashboardRangeFromSearch, dashboardRangeBounds, dashboardMonthOptions, dashboardUrlWithRange, ETIOS_BASELINE_L_PER_100KM, summarizeEarnings, createWorkSession, createFuelEntry, mergePriceHistory, selectFuelPurchasesForPeriod } from "/finance.mjs";
 import { queryTripRows } from "/trip-table.mjs";
 import { buildImportPayload, parseImportJson, submitImportPayload } from "/importer.mjs";
 import { auditLedger } from "/audit.mjs";
@@ -615,9 +604,9 @@ import { renderHelioCards } from "/helio-cards.mjs";
     return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
   }
   function selected(items) {
-    if (state.range === 0) return items;
-    const from = localDateDaysAgo(state.range - 1);
-    return items.filter((item) => item.date >= from && item.date <= isoToday);
+    const bounds = dashboardRangeBounds(state.range, isoToday);
+    if (!bounds.from) return items;
+    return items.filter((item) => item.date >= bounds.from && item.date <= bounds.to);
   }
   function historyDays(items) {
     const dates = items.map((row) => row.date).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
@@ -1025,12 +1014,19 @@ import { renderHelioCards } from "/helio-cards.mjs";
     render();
   }
   function render() {
+    renderPeriodControls();
+    const rangeBounds = dashboardRangeBounds(state.range, isoToday);
     const trips = selected(state.trips);
     const rewards = selected(state.rewards);
     const allFuelLogs = [...state.fuel, ...localSettings.fuelLogs];
     const allSessions = deduplicateWorkSessions([...state.sessions, ...localSettings.vehicleSessions]);
     const withdrawals = selected(state.withdrawals);
-    const fuel = selected(allFuelLogs);
+    const fuelPurchases = selectFuelPurchasesForPeriod(allFuelLogs, {
+      range: state.range,
+      from: rangeBounds.from,
+      to: rangeBounds.to
+    });
+    const fuel = fuelPurchases;
     const sessions = selected(allSessions);
     const tripGross = trips.reduce((sum, row) => sum + asNumber(row.amount), 0);
     const rewardGross = rewards.reduce((sum, row) => sum + asNumber(row.amount), 0);
@@ -1048,13 +1044,9 @@ import { renderHelioCards } from "/helio-cards.mjs";
     const fuelSpend = fuel.reduce((sum, row) => sum + asNumber(row.total_ars), 0);
     const fuelLiters = fuel.reduce((sum, row) => sum + asNumber(row.liters), 0);
     const average = trips.length ? tripGross / trips.length : null;
-    const periodDays = state.range > 0 ? state.range : historyDays([...trips, ...rewards, ...sessions]);
+    const periodDays = rangeBounds.days ?? historyDays([...trips, ...rewards, ...sessions]);
     const oneOffExpenses = selected(localSettings.oneOffExpenses);
-    const fuelPurchases = selectFuelPurchasesForPeriod(allFuelLogs, {
-      range: state.range,
-      from: state.range === 0 ? null : localDateDaysAgo(state.range - 1),
-      to: isoToday
-    });
+
     const undatedFuelPayments = allFuelLogs.filter((row) => !row.date && asNumber(row.total_ars) > 0);
     const undatedFuelSpend = undatedFuelPayments.reduce((sum, row) => sum + asNumber(row.total_ars), 0);
     const financial = calculateProfitability({
@@ -1144,7 +1136,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
     $("hours-hint").textContent = connectedMinutes > 0 ? sessions.length + " turnos registrados" : "Sin turnos registrados";
     $("fuel-margin").textContent = fuel.length ? money.format(fuelSpend) : "—";
     $("fuel-hint").textContent = fuel.length + " tickets · " + number.format(fuelLiters) + " L comprados";
-    $("period-label").textContent = state.range === 0 ? "Todo el historial" : "Últimos " + state.range + " días";
+    $("period-label").textContent = state.range === 0 ? "Todo el historial" : typeof state.range === "string" ? new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(state.range + "-01T12:00:00Z")) : state.range === 1 ? "Hoy" : "Últimos " + state.range + " días";
     $("connection").textContent = "Actualizado " + new Date().toLocaleTimeString("es-AR", {hour:"2-digit",minute:"2-digit"}) + " · " + trips.length + " viajes";
     $("finance-coverage").textContent = "Bruto: " + money.format(financial.gross) +
       " · Nafta: " + (financial.fuelCost === null ? "sin base" : money.format(financial.fuelCost)) +
@@ -1296,7 +1288,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
   }
 
   function renderDataFina(trips, rewards, ledgerFuel, withdrawals = [], sessions = [], financial = {}) {
-    const from = state.range > 0 ? localDateDaysAgo(state.range - 1) : null;
+    const { from, to } = dashboardRangeBounds(state.range, isoToday);
     const goal = localSettings.dailyGrossTarget || 80000;
     const result = buildDataFina({
       trips,
@@ -1305,7 +1297,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
       fuel: ledgerFuel,
       withdrawalFees: withdrawals,
       from,
-      to: isoToday,
+      to,
       dailyGoal: goal
     });
     const pct = (value, total) => total > 0 ? value / total * 100 : 0;
@@ -1721,26 +1713,48 @@ import { renderHelioCards } from "/helio-cards.mjs";
     const rows = rewards.slice().sort((a,b) => (b.date + b.start).localeCompare(a.date + a.start));
     $('rewards-table').innerHTML = rows.map((row) => '<article class="reward-row"><div class="reward-head"><div><div class="reward-label">' + escapeHtml(row.label || 'Recompensa') + '</div><div class="reward-date">' + escapeHtml(dateLabel(row.date)) + ' · ' + escapeHtml(row.start) + '</div></div><div class="reward-amount">' + money.format(asNumber(row.amount)) + '</div></div></article>').join('');
   }
-  const syncRangeButtons = () => {
-    document.querySelectorAll('[data-range]').forEach((item) => {
-      const active = Number(item.dataset.range) === state.range;
-      item.classList.toggle('active', active);
-      item.setAttribute('aria-pressed', String(active));
+  function syncRangeButtons() {
+    document.querySelectorAll("[data-range]").forEach((item) => {
+      const raw = item.dataset.range;
+      const value = raw === "all" ? 0 : /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : Number(raw);
+      const active = String(value) === String(state.range);
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
     });
-  };
-  syncRangeButtons();
-  document.querySelectorAll('[data-range]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.range = Number(button.dataset.range);
+  }
+
+  function renderPeriodControls() {
+    const months = dashboardMonthOptions({
+      trips: state.trips,
+      rewards: state.rewards,
+      fuel: [...state.fuel, ...localSettings.fuelLogs],
+      sessions: [...state.sessions, ...localSettings.vehicleSessions],
+      oneOffExpenses: localSettings.oneOffExpenses
+    }, isoToday);
+    document.querySelectorAll("[data-month-options]").forEach((container) => {
+      container.innerHTML = months.map((month) =>
+        '<button type="button" data-range="' + month.value + '">' + month.label + '</button>'
+      ).join("");
+    });
+    syncRangeButtons();
+  }
+
+  document.querySelectorAll("[data-period-controls]").forEach((container) => {
+    container.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-range]");
+      if (!button) return;
+      const raw = button.dataset.range;
+      state.range = raw === "all" ? 0 : /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : Number(raw);
       window.history.replaceState(
         window.history.state,
         "",
         dashboardUrlWithRange(location.pathname, location.search, location.hash, state.range)
       );
-      syncRangeButtons();
       render();
     });
   });
+
+  renderPeriodControls();
 
   $("backup-json").addEventListener("click", async () => {
     try {

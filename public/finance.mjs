@@ -37,10 +37,10 @@ export const DASHBOARD_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 export function dashboardRangeFromSearch(search = "") {
   const params = new URLSearchParams(String(search || ""));
   const value = params.get("range");
-  if (value === "all") return 0;
-  if (typeof value === "string" && DASHBOARD_MONTH_RE.test(value)) return value;
-  const range = Number(value);
-  return [1, 7, 30].includes(range) ? range : 0;
+  if (!value || value === "all") return 0;
+  if (DASHBOARD_MONTH_RE.test(value)) return value;
+  const legacyDays = Number(value);
+  return [1, 7, 30].includes(legacyDays) ? legacyDays : 0;
 }
 
 export function dashboardUrlWithRange(pathname, search, hash, range) {
@@ -53,6 +53,56 @@ export function dashboardUrlWithRange(pathname, search, hash, range) {
   else params.set("range", String(days));
   const query = params.toString();
   return String(pathname || "/") + (query ? "?" + query : "") + String(hash || "");
+}
+
+function formatIsoDate(date) {
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, "0"),
+    String(date.getUTCDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function daysInclusive(from, to) {
+  if (!from || !to) return null;
+  const start = Date.parse(from + "T00:00:00Z");
+  const end = Date.parse(to + "T00:00:00Z");
+  return end < start ? 0 : Math.floor((end - start) / 86400000) + 1;
+}
+
+export function dashboardRangeBounds(range, today = new Date().toISOString().slice(0, 10)) {
+  if (range === 0) return { from: null, to: null, days: null };
+  if (typeof range === "string" && DASHBOARD_MONTH_RE.test(range)) {
+    const [year, month] = range.split("-").map(Number);
+    const lastDay = formatIsoDate(new Date(Date.UTC(year, month, 0)));
+    const currentMonth = today.slice(0, 7);
+    const to = range === currentMonth ? today : lastDay;
+    const from = range + "-01";
+    return { from, to, days: daysInclusive(from, to) };
+  }
+  const days = Number(range);
+  if (![1, 7, 30].includes(days)) return { from: null, to: null, days: null };
+  const end = new Date(today + "T00:00:00Z");
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - days + 1);
+  return { from: formatIsoDate(start), to: today, days };
+}
+
+export function dashboardMonthOptions(collections = {}, today = new Date().toISOString().slice(0, 10)) {
+  const months = new Set([today.slice(0, 7)]);
+  for (const key of ["trips", "rewards", "fuel", "sessions", "oneOffExpenses"]) {
+    const rows = Array.isArray(collections[key]) ? collections[key] : [];
+    for (const row of rows) {
+      if (validDate(row?.date)) months.add(row.date.slice(0, 7));
+    }
+  }
+  return [...months].sort().map((value) => ({
+    value,
+    label: new Intl.DateTimeFormat("es-AR", { month: "short", timeZone: "UTC" })
+      .format(new Date(value + "-01T12:00:00Z"))
+      .replace(/\.$/, "")
+      .toLocaleUpperCase("es-AR").slice(0, 3)
+  }));
 }
 
 function validDate(value) {

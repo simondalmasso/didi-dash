@@ -388,14 +388,15 @@ test("primary trip net subtracts fuel purchases from trip income only", async ()
 });
 
 
-test("dashboard range parser supports today, week, month, all and safe fallback", async () => {
+test("dashboard range parser defaults to TODO and preserves legacy day deep links", async () => {
   const { dashboardRangeFromSearch } = await import("../public/finance.mjs");
-  assert.equal(dashboardRangeFromSearch(""), 30);
+  assert.equal(dashboardRangeFromSearch(""), 0);
   assert.equal(dashboardRangeFromSearch("?range=1"), 1);
   assert.equal(dashboardRangeFromSearch("?range=7"), 7);
   assert.equal(dashboardRangeFromSearch("?range=30"), 30);
   assert.equal(dashboardRangeFromSearch("?range=all"), 0);
-  assert.equal(dashboardRangeFromSearch("?range=invalid"), 30);
+  assert.equal(dashboardRangeFromSearch("?range=2026-11"), "2026-11");
+  assert.equal(dashboardRangeFromSearch("?range=invalid"), 0);
 });
 
 test("dashboard range URLs preserve other query values and fragments", async () => {
@@ -406,9 +407,9 @@ test("dashboard range URLs preserve other query values and fragments", async () 
   );
   assert.equal(
     dashboardUrlWithRange("/inputs/", "?source=share&range=7", "", 30),
-    "/inputs/?source=share"
+    "/inputs/?source=share&range=30"
   );
-  assert.equal(dashboardUrlWithRange("/", "", "", 0), "/?range=all");
+  assert.equal(dashboardUrlWithRange("/", "", "", 0), "/");
   assert.throws(() => dashboardUrlWithRange("/", "", "", 14), /Unsupported dashboard range/);
 });
 
