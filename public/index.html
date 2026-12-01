@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
-  <title>Etios</title>
+  <title>didi | Historial de viajes</title>
   <script>document.documentElement.dataset.page = location.pathname.startsWith("/inputs") ? "inputs" : location.pathname.startsWith("/fuel") ? "fuel" : location.pathname.startsWith("/panel") ? "home" : "trips";</script>
   <style>
 :root{
@@ -215,6 +215,30 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
 @media(max-width:760px){.history-actions{width:100%;justify-content:flex-start}.history-actions .period{width:auto;flex:1;min-width:0}.history-actions .period button{flex:1}}
 
 .weekly-prime-wrap,.weekly-prime-scroll{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}.weekly-prime-table,.fuel-table{width:100%;min-width:620px;border-collapse:separate;border-spacing:0;font-size:10px}.weekly-prime-table th,.fuel-table th{white-space:nowrap}.weekly-prime-table td{padding:8px 6px;text-align:center;white-space:normal;min-width:110px}.weekly-prime-table td strong,.weekly-prime-table td small{display:block}.weekly-prime-table td small{font-size:9px;color:var(--muted);margin-top:3px}.weekly-prime-table td.eligible{background:rgba(199,243,106,.07)}.weekly-prime-table td.sample{background:rgba(244,199,106,.06)}.weekly-prime-table td.empty{color:#666;padding:8px 6px}.distance-recommendation{display:grid;gap:9px}.recommendation-lead{display:grid;gap:5px;padding:13px;border:1px solid rgba(199,243,106,.2);border-radius:15px;background:rgba(199,243,106,.055)}.recommendation-lead strong{font-size:14px}.recommendation-lead span,.recommendation-stats{font-size:11px;color:var(--muted)}.recommendation-stats{display:flex;gap:8px;flex-wrap:wrap}.recommendation-stats span{padding:7px 9px;border:1px solid var(--line);border-radius:10px}
+
+/* Compact driver identity and supplied profile facts */
+header{flex-direction:column;align-items:stretch;gap:9px}
+.header-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.header-main>.row{justify-content:flex-end;min-width:0}
+.mark-icon{display:block;width:12px;height:21px;object-fit:contain}
+.driver-profile{display:flex;align-items:center;flex-wrap:wrap;gap:4px 11px;padding-left:46px;min-width:0;color:#92929a;font-size:10px;line-height:1.2;letter-spacing:.01em}
+.driver-profile span{white-space:nowrap}
+.driver-profile .profile-name{color:#f5f5f7;font-weight:750;letter-spacing:.1em}
+.driver-profile .profile-achievement strong{color:#c7f36a;font-weight:700}
+@media(max-width:760px){
+  header{gap:8px}
+  .header-main{gap:8px}
+  .header-main>.row{gap:6px}
+  .header-main .row #open-import{padding:9px 11px;font-size:11px}
+  #connection{font-size:9px;padding:5px 7px}
+  .driver-profile{padding-left:40px;gap:5px 9px;font-size:9px}
+}
+@media(max-width:390px){
+  .header-main{align-items:flex-start}
+  .header-main>.row{max-width:58%}
+  .driver-profile{padding-left:0;gap:5px 9px}
+}
+
 </style>
   <link rel="stylesheet" href="/helio-cards.css">
 </head>
@@ -222,8 +246,18 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
   <div class="shell">
     <main id="app">
       <header>
-        <div class="brand"><div class="mark">E</div><div><h1>Etios</h1><p class="subtitle">DiDi · Historial de viajes</p></div></div>
-        <div class="row"><button id="open-import" class="secondary" type="button" aria-haspopup="dialog">Importar JSON</button><span id="connection" class="pill">Conectando…</span></div>
+        <div class="header-main">
+          <div class="brand"><div class="mark"><img class="mark-icon" src="/attach-money.svg" alt="" aria-hidden="true"></div><div class="brand-copy"><h1>didi</h1><p class="subtitle">Historial de viajes</p></div></div>
+          <div class="row"><button id="open-import" class="secondary" type="button" aria-haspopup="dialog">Importar JSON</button><span id="connection" class="pill">Conectando…</span></div>
+        </div>
+        <div class="driver-profile" role="group" aria-label="Perfil de conductor">
+          <span class="profile-name">SIMON</span>
+          <span>4.9 ⭐</span>
+          <span>VIAJES 500+</span>
+          <span>1 mes</span>
+          <span class="profile-achievement">Logros <strong>***</strong></span>
+          <span>1.000 km</span>
+        </div>
       </header>
       <nav class="app-nav" aria-label="Navegación principal">
         <a href="/" data-nav="trips">Helio</a>
@@ -232,7 +266,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
         <a href="/panel/" data-nav="home">Panel</a>
       </nav>
       <div class="toolbar" data-area="dashboard">
-        <div><strong>Panel general</strong><div class="subhead" style="margin:4px 0 0">Ingresos, nafta y rendimiento del Etios.</div></div>
+        <div><strong>Panel general</strong><div class="subhead" style="margin:4px 0 0">Ingresos, nafta y rendimiento del vehículo.</div></div>
         <div class="period" data-period-controls aria-label="Período del panel"><button type="button" data-range="all">TODO</button><button type="button" data-range="1">HOY</button><div class="period-months" data-month-options></div></div>
       </div>
       <div class="toolbar" data-area="inputs">
@@ -254,8 +288,8 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
         <div class="kpi"><div class="label">Km reales con pasajero</div><div id="car-km" class="value">—</div><div id="km-hint" class="hint">Solo datos de Detalles</div></div>
         <div class="kpi"><div class="label">Km estimados por ruta</div><div id="estimated-km" class="value">—</div><div id="estimated-km-hint" class="hint">Estimaciones separadas</div></div>
         <div class="kpi"><div class="label">Km del auto</div><div id="vehicle-km" class="value">—</div><div id="vehicle-km-hint" class="hint">Odómetro de turnos</div></div>
-        <div class="kpi"><div class="label">Consumo nafta</div><div id="fuel-consumption" class="value">—</div><div id="fuel-consumption-hint" class="hint">Referencia Etios · no medido por tanque</div></div>
-        <div class="kpi"><div class="label">Nafta estimada · YPF Súper</div><div id="fuel-estimate" class="value">—</div><div id="fuel-estimate-hint" class="hint">Etios 1.5 manual · 8,8 L/100 km</div></div>
+        <div class="kpi"><div class="label">Consumo nafta</div><div id="fuel-consumption" class="value">—</div><div id="fuel-consumption-hint" class="hint">Referencia del vehículo · no medido por tanque</div></div>
+        <div class="kpi"><div class="label">Nafta estimada · YPF Súper</div><div id="fuel-estimate" class="value">—</div><div id="fuel-estimate-hint" class="hint">Base de consumo · 8,8 L/100 km</div></div>
         <div class="kpi"><div class="label">Otros costos</div><div id="other-cost-estimate" class="value">—</div><div id="other-cost-hint" class="hint">Seguro, mantenimiento, cubiertas, patente</div></div>
         <div class="kpi"><div class="label" id="net-estimate-label">Ganancia neta operativa</div><div id="net-estimate" class="value">—</div><div id="net-estimate-hint" class="hint">Requiere odómetro y gastos registrados</div></div>
         <div class="kpi"><div class="label">Comisiones de retiro</div><div id="withdrawal-fees" class="value">—</div><div id="withdrawal-fees-hint" class="hint">Sin datos registrados · no equivale a $0</div></div>
@@ -302,7 +336,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
         </form>
         <div id="one-off-expenses" class="cost-history"></div>
         <div class="divider"></div>
-        <h3>Turno trabajado · odómetro del Etios</h3>
+        <h3>Turno trabajado · odómetro del vehículo</h3>
         <form id="local-session-form">
           <div class="cost-fields">
             <div><label for="session-date">Fecha del turno</label><input id="session-date" type="date" required></div>
@@ -417,7 +451,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
           <div class="dfl-chart-caption" id="data-fina-hours-caption"></div>
         </section>
         <section class="card dfl-card">
-          <div class="section-head"><h2>Eficiencia del Etios</h2><span class="note">Referencia, no medición del auto</span></div>
+          <div class="section-head"><h2>Eficiencia del vehículo</h2><span class="note">Referencia, no medición del auto</span></div>
           <div class="dfl-efficiency" id="data-fina-efficiency"></div>
           <div class="dfl-chart-caption" id="data-fina-efficiency-caption"></div>
         </section>
@@ -490,7 +524,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
       </section>
       <section class="card" data-area="fuel">
         <div class="section-head"><h2>Cómo se calcula</h2></div>
-        <div class="note">Compras pagadas = salida de caja; no equivalen a combustible consumido. El consumo medido requiere cargas a tanque lleno con litros y odómetro. Si faltan esos datos, se muestra la referencia de prueba del Etios (8,8 L/100 km) o un cálculo parcial sobre kilómetros reales con pasajero; nunca se presenta como medición completa del auto.</div>
+        <div class="note">Compras pagadas = salida de caja; no equivalen a combustible consumido. El consumo medido requiere cargas a tanque lleno con litros y odómetro. Si faltan esos datos, se muestra la referencia de consumo (8,8 L/100 km) o un cálculo parcial sobre kilómetros reales con pasajero; nunca se presenta como medición completa del auto.</div>
         <div class="row" style="margin-top:12px"><a class="section-link" href="/inputs/">Cargar combustible, odómetro y turnos en Inputs</a></div>
       </section>
       <dialog id="import-dialog" aria-labelledby="import-dialog-title">
@@ -511,7 +545,7 @@ html:not([data-page="fuel"]) [data-area="fuel"]{display:none!important}
         <div id="import-status" class="import-status" role="status" aria-live="polite">No hay archivo seleccionado.</div>
         <div id="import-summary" class="import-summary" aria-live="polite"></div>
       </dialog>
-      <footer>Etios · Historial de viajes</footer>
+      <footer>didi · Historial de viajes</footer>
     </main>
   </div>
 <script type="module">
@@ -1079,7 +1113,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
     $("fuel-consumption").textContent = consumption > 0 ? number.format(consumption) + " L/100 km" : "—";
     $("fuel-consumption-hint").textContent = financial.consumptionSource === "tank_to_tank"
       ? "Medido entre cargas a tanque lleno"
-      : "Referencia de prueba Etios · no medido en este auto";
+      : "Referencia de consumo · no medida en este vehículo";
     $("fuel-estimate").textContent = financial.fuelCost === null ? "—" : money.format(financial.fuelCost);
     $("fuel-estimate-hint").textContent = financial.fuelCost === null
       ? "Falta km real y precio YPF registrado"
@@ -1669,7 +1703,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
     $("fuel-board-consumption").textContent = financial.consumptionLPer100Km > 0
       ? number.format(financial.consumptionLPer100Km) + " L/100 km" : "Sin datos";
     $("fuel-board-consumption-hint").textContent = financial.consumptionSource === "tank_to_tank"
-      ? "Medición entre cargas completas" : "Referencia de prueba Etios; no es medición del vehículo";
+      ? "Medición entre cargas completas" : "Referencia de consumo; no es medición del vehículo";
     $("fuel-board-estimated-cost").textContent = financial.fuelCost == null ? "Sin base" : money.format(financial.fuelCost);
     $("fuel-board-estimated-cost-hint").textContent = financial.fuelCost == null
       ? "Faltan kilómetros o precio aplicable"
