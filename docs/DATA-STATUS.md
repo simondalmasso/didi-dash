@@ -134,7 +134,7 @@ Los 107 registros tienen firmas únicas. No coinciden en fecha/hora con los 209 
 
 Detalle selectivo observado: viaje del 20/11 a las 17:29, ARS 38.300 finales, DiDi Express, 54,5 km. La pantalla indica ajuste desde ARS 34.600. Una línea adicional de ARS 2.400 no quedó etiquetada con certeza y no se asigna a ningún concepto de Data Fina; el desglose permanece sin verificar (`detail_verified=false`).
 
-**Envelope de Preview:** `C:\Temp\\didi-dash-evidence\\a22-2026-11-21-import-107-ypf-confirmed-2.json`. SHA-256 `c5ea6f5bfe6da5845a1c11cd28dab1c16e4fa5ca5e16b87211c739e964e69f50` (UTF-8, 31.543 bytes). Incluye 107 viajes con 107 IDs deterministas únicos (ARS 393.566), 101 km explícitamente `null` + `km_source=unknown`, 6 km reales, 0 estimados; dos compras YPF (ARS 70.000); 0 recompensas, 0 sesiones y 0 retiros. No se guardan capturas ni OCR libre en el repositorio.
+**Envelope de Preview:** `C:\Temp\didi-dash-evidence\a22-2026-11-21-import-107-ypf-confirmed-2.json`. SHA-256 `c5ea6f5bfe6da5845a1c11cd28dab1c16e4fa5ca5e16b87211c739e964e69f50` (UTF-8, 31.543 bytes). Incluye 107 viajes con 107 IDs deterministas únicos (ARS 393.566), 101 km explícitamente `null` + `km_source=unknown`, 6 km reales, 0 estimados; dos compras YPF (ARS 70.000); 0 recompensas, 0 sesiones y 0 retiros. No se guardan capturas ni OCR libre en el repositorio.
 
 ## Compras YPF informadas por el usuario — pendientes de Preview
 
@@ -202,7 +202,7 @@ Every trip in this table was opened in DiDi detail. All 18 list amounts were rec
 | 21:53 | ARS 5,800 | 4.3 | 13m15s | Reconciled |
 | 22:15 | ARS 3,900 | 2.9 | 6m55s | Reconciled |
 | 22:25 | ARS 6,400 | 4.8 | 11m55s | **Partial**: visible components total ARS 5,500; ARS 900 remains unexplained |
-| 22:52 | ARS 2,100 | 1.4 | 4d31s | Reconciled |
+| 22:52 | ARS 2,100 | 1.4 | 4m31s | Reconciled |
 | 23:00 | ARS 4,800 | 4.0 | 11m39s | Reconciled; includes ARS 100 wait fare |
 
 All 18 service types were DiDi Express. The 22:25 trip is stored with `detail_verified=false`, its visible components and the final fare total; the missing ARS 900 is not assigned to a fabricated component.
@@ -296,7 +296,7 @@ There are no withdrawal records in this export. This means no withdrawal activit
 The new operational time-band signal is computed on each dashboard load from the live trip records. Its rate numerator and denominator are both restricted to trips with positive observed duration; coverage is displayed alongside the result. Ranking requires at least 5 trips, 2 active dates and 90% duration coverage. A band below the coverage threshold remains visible but is not ranked.
 
 
-## A22 — captura y conciliación nueva (2026-11-17, pendiente de ingesta)
+## A22 — captura y conciliación nueva (2026-11-17, pendiente de ingestión)
 
 **Fuente:** Samsung Galaxy A22 SM-A225M, DiDi Conductor 7.10.70, filtro Historial/TODO.
 **Método:** ADB + TIRÓN/RapidOCR local. Captura completa: 54 frames redactados; ningún frame original ni texto OCR libre fue persistido.
@@ -324,7 +324,7 @@ Además, quedaron 24 fragmentos OCR incompletos (13 sin hora y 11 sin importe). 
 
 ### Envelope preparado — todavía no enviado
 
-Archivo temporal, fuera del repositorio: `C:\Temp\\didi-dash-evidence\\a22-2026-11-17-import-25.json`.
+Archivo temporal, fuera del repositorio: `C:\Temp\didi-dash-evidence\a22-2026-11-17-import-25.json`.
 SHA-256: `fb017898eb313b5b66641997026cf6d4f1e9aa132af3497fe28c9313059ec64e`.
 
 Validación local con `parseImportJson`, `buildImportPayload` y `normaliseTrip`:
@@ -340,7 +340,7 @@ Validación local con `parseImportJson`, `buildImportPayload` y `normaliseTrip`:
 
 El usuario confirmó que la compra del 2026-11-17 a las 22:34 fue ARS 30.000. El envelope final conserva los 107 viajes (ARS 393.566), 101 km desconocidos y 6 km reales; agrega tres cargas YPF por ARS 100.000 (20/11 17:48 ARS 40.000; 19/11 20:49 ARS 30.000; 17/11 22:34 ARS 30.000). Recompensas, sesiones y retiros nuevos: 0.
 
-Archivo final: `C:\Temp\\didi-dash-evidence\\a22-2026-11-21-import-107-ypf-confirmed-2.json`.
+Archivo final: `C:\Temp\didi-dash-evidence\a22-2026-11-21-import-107-ypf-confirmed-2.json`.
 SHA-256 UTF-8: `386ddef68af23d9a0e3d8039125d78a29fc65cb8c00c8b5b8df9124f9c2b263d` (31.776 bytes).
 Validación local: parser/whitelist y normalización pasaron para 107 viajes y 3 combustibles; 107 IDs de viaje únicos. Export fresco de producción HTTP 200: 209 viajes, 7 recompensas, 7 combustibles; todas las colecciones `truncated=false`. Colisiones contra producción: 0 IDs de viaje, 0 firmas fecha/hora/importe y 0 compras de combustible por fecha/hora/importe.
 
@@ -394,7 +394,7 @@ La compra de combustible agregada es YPF, 2026-11-21, ARS 40.000, hora `null`; l
 
 ### Evidencia, payload y recuperación
 
-- Sesión TIRÓN: `C:\Temp\\didi-dash-evidence\\a22-incremental-20261122\\`.
+- Sesión TIRÓN: `C:\Temp\didi-dash-evidence\a22-incremental-20261122\`.
 - Manifiesto saneado por registro: `evidence-manifest.json`; SHA-256 `9afd8aedced7eae4f1f3e2394c976b76e87dd574e2589c65b7e9007d8240d1c1`.
 - Payload confirmado: `payload-26-trips-plus-ypf.json`; SHA-256 `878c2e085e01a1f2bf18200931cf3f01969bababa70aea8c9e3a69d31604fafd`.
 - Backup PRE: `ledger-pre-confirm-20261122.json`; SHA-256 `ad4732410560794096ff6040893501193c964279d88c0a4b18c517b2d5be2d71`.
@@ -420,7 +420,7 @@ Este addendum mantiene el historial anterior. El estado productivo vigente sigue
 
 ### Watermark persistido
 
-El watermark de adquisición está escrito fuera del repositorio en `C:\Temp\\didi-dash-evidence\\state\\watermark.json`. Apunta al último viaje de la corrida confirmada: **2026-11-22 00:14**, importe ARS 3.000, ID `17e150e0b9c6584b0ade6d5a913b29e79f7f0a1b1c007d047e3da758e5e6878f`. La corrida futura debe incluir una ventana de lookback para llegadas tardías y solo avanzar este watermark después de un Confirm más export reconciliado.
+El watermark de adquisición está escrito fuera del repositorio en `C:\Temp\didi-dash-evidence\state\watermark.json`. Apunta al último viaje de la corrida confirmada: **2026-11-22 00:14**, importe ARS 3.000, ID `17e150e0b9c6584b0ade6d5a913b29e79f7f0a1b1c007d047e3da758e5e6878f`. La corrida futura debe incluir una ventana de lookback para llegadas tardías y solo avanzar este watermark después de un Confirm más export reconciliado.
 
 ### Digesto número 2 — control sin cambios
 
@@ -439,7 +439,7 @@ El watermark de adquisición está escrito fuera del repositorio en `C:\Temp\\di
 
 Las cinco colecciones se compararon registro por registro con el backup POST de la corrida 1: **sin cambios**. Export HTTP 200, todas las colecciones `truncated=false`; Health HTTP 200, KV activo. Nuevos viajes, recompensas, combustible, sesiones y retiros desde corrida 1: **0**. No se generó backup nuevo porque no hubo mutación; se conserva el backup POST SHA-256 `f184d722f7b8cb2a765b28a11e95941ecff910ab8001fecdcd8fe2f292abb0a9`.
 
-Archivo del digest: `C:\Temp\\didi-dash-evidence\\a22-incremental-20261122\\daily-digest-02.json`. SHA-256 `d60bc9168d862ed6cd1457f0958ed6905b2c73c48654d84ff08e516de0be2e16`.
+Archivo del digest: `C:\Temp\didi-dash-evidence\a22-incremental-20261122\daily-digest-02.json`. SHA-256 `d60bc9168d862ed6cd1457f0958ed6905b2c73c48654d84ff08e516de0be2e16`.
 
 ### Triaje de los 10 fragmentos excluidos
 
