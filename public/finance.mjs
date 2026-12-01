@@ -33,12 +33,37 @@ export function dashboardApiUrl(path, nonce) {
 
 
 export const DASHBOARD_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const DASHBOARD_YEAR_RE = /^\d{4}$/;
+export const DASHBOARD_DAY_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+export function dashboardCalendarDays(year, month) {
+  const y = Number(year);
+  const m = Number(month);
+  if (!Number.isInteger(y) || y < 1900 || y > 9999 || !Number.isInteger(m) || m < 1 || m > 12) return 0;
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+function validCalendarDay(value) {
+  if (typeof value !== "string" || !DASHBOARD_DAY_RE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  return day <= dashboardCalendarDays(year, month);
+}
 
 export function dashboardRangeFromSearch(search = "") {
   const params = new URLSearchParams(String(search || ""));
+  const period = params.get("period");
+  const year = params.get("year") || "";
+  const month = params.get("month") || "";
+  const day = params.get("day") || "";
+  if (period === "year" && DASHBOARD_YEAR_RE.test(year)) return year;
+  if (period === "month" && DASHBOARD_YEAR_RE.test(year) && /^(0[1-9]|1[0-2])$/.test(month)) return year + "-" + month;
+  if (period === "day" && DASHBOARD_YEAR_RE.test(year) && /^(0[1-9]|1[0-2])$/.test(month) && /^(0[1-9]|[12]\d|3[01])$/.test(day)) {
+    const value = year + "-" + month + "-" + day;
+    if (validCalendarDay(value)) return value;
+  }
   const value = params.get("range");
   if (!value || value === "all") return 0;
-  if (DASHBOARD_MONTH_RE.test(value)) return value;
+  if (DASHBOARD_MONTH_RE.test(value) || DASHBOARD_YEAR_RE.test(value) || validCalendarDay(value)) return value;
   const legacyDays = Number(value);
   return [1, 7, 30].includes(legacyDays) ? legacyDays : 0;
 }
@@ -51,6 +76,30 @@ export function dashboardUrlWithRange(pathname, search, hash, range) {
   if (month) params.set("range", month);
   else if (days === 0) params.delete("range");
   else params.set("range", String(days));
+  const query = params.toString();
+  return String(pathname || "/") + (query ? "?" + query : "") + String(hash || "");
+}
+
+export function dashboardUrlWithPeriod(pathname, search, hash, range) {
+  const params = new URLSearchParams(String(search || ""));
+  for (const key of ["range", "period", "year", "month", "day"]) params.delete(key);
+  if (range === 1 || range === 7 || range === 30) {
+    params.set("range", String(range));
+  } else if (typeof range === "string" && DASHBOARD_YEAR_RE.test(range)) {
+    params.set("period", "year");
+    params.set("year", range);
+  } else if (typeof range === "string" && DASHBOARD_MONTH_RE.test(range)) {
+    params.set("period", "month");
+    params.set("year", range.slice(0, 4));
+    params.set("month", range.slice(5, 7));
+  } else if (typeof range === "string" && validCalendarDay(range)) {
+    params.set("period", "day");
+    params.set("year", range.slice(0, 4));
+    params.set("month", range.slice(5, 7));
+    params.set("day", range.slice(8, 10));
+  } else if (range !== 0 && range !== null) {
+    throw new Error("Unsupported dashboard period");
+  }
   const query = params.toString();
   return String(pathname || "/") + (query ? "?" + query : "") + String(hash || "");
 }
@@ -72,12 +121,20 @@ function daysInclusive(from, to) {
 
 export function dashboardRangeBounds(range, today = new Date().toISOString().slice(0, 10)) {
   if (range === 0) return { from: null, to: null, days: null };
+  if (typeof range === "string" && DASHBOARD_DAY_RE.test(range) && validCalendarDay(range)) {
+    return { from: range, to: range, days: 1 };
+  }
   if (typeof range === "string" && DASHBOARD_MONTH_RE.test(range)) {
     const [year, month] = range.split("-").map(Number);
     const lastDay = formatIsoDate(new Date(Date.UTC(year, month, 0)));
-    const currentMonth = today.slice(0, 7);
-    const to = range === currentMonth ? today : lastDay;
+    const to = range === today.slice(0, 7) ? today : lastDay;
     const from = range + "-01";
+    return { from, to, days: daysInclusive(from, to) };
+  }
+  if (typeof range === "string" && DASHBOARD_YEAR_RE.test(range)) {
+    const from = range + "-01-01";
+    const lastDay = range + "-12-31";
+    const to = range === today.slice(0, 4) ? today : lastDay;
     return { from, to, days: daysInclusive(from, to) };
   }
   const days = Number(range);
@@ -87,7 +144,6 @@ export function dashboardRangeBounds(range, today = new Date().toISOString().sli
   start.setUTCDate(start.getUTCDate() - days + 1);
   return { from: formatIsoDate(start), to: today, days };
 }
-
 export function dashboardMonthOptions(collections = {}, today = new Date().toISOString().slice(0, 10)) {
   const months = new Set([today.slice(0, 7)]);
   for (const key of ["trips", "rewards", "fuel", "sessions", "withdrawals", "oneOffExpenses"]) {
@@ -111,15 +167,18 @@ function validDate(value) {
 
 export function selectFuelPurchasesForPeriod(fuelLogs, { range = 30, from = null, to = null } = {}) {
   const month = typeof range === "string" && DASHBOARD_MONTH_RE.test(range) ? range : null;
+  const year = typeof range === "string" && DASHBOARD_YEAR_RE.test(range) ? range : null;
+  const day = typeof range === "string" && DASHBOARD_DAY_RE.test(range) ? range : null;
   return (Array.isArray(fuelLogs) ? fuelLogs : []).filter((row) => {
     if (amount(row?.total_ars) <= 0) return false;
     if (!row?.date || range === 0) return true;
     if (!validDate(row.date)) return false;
+    if (day) return row.date === day;
     if (month) return row.date.startsWith(month);
+    if (year) return row.date.startsWith(year + "-");
     return (!from || row.date >= from) && (!to || row.date <= to);
   });
 }
-
 export function mergePriceHistory(savedHistory, defaultHistory = []) {
   const snapshots = new Map();
   for (const rows of [defaultHistory, savedHistory]) {

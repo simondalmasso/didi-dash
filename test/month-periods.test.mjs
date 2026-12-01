@@ -5,7 +5,9 @@ import {
   dashboardRangeBounds,
   dashboardMonthOptions,
   dashboardUrlWithRange,
-  selectFuelPurchasesForPeriod
+  selectFuelPurchasesForPeriod,
+  dashboardCalendarDays,
+  dashboardUrlWithPeriod
 } from "../public/finance.mjs";
 
 test("dashboard period parsing defaults to TODO, supports month deep links and legacy day ranges", () => {
@@ -76,4 +78,34 @@ test("month fuel filtering keeps undated cash purchases but isolates dated purch
     selectFuelPurchasesForPeriod(rows, { range: "2026-11", from: "2026-11-01", to: "2026-11-30" }),
     [rows[0], rows[2]]
   );
+});
+
+
+test("hierarchical period parser supports GLOBAL, year, month and calendar day URLs", () => {
+  assert.equal(dashboardRangeFromSearch(""), 0);
+  assert.equal(dashboardRangeFromSearch("?period=year&year=2026"), "2026");
+  assert.equal(dashboardRangeFromSearch("?period=month&year=2026&month=02"), "2026-02");
+  assert.equal(dashboardRangeFromSearch("?period=day&year=2026&month=02&day=28"), "2026-02-28");
+  assert.equal(dashboardRangeFromSearch("?period=day&year=2026&month=02&day=29"), 0);
+  assert.equal(dashboardRangeFromSearch("?period=month&year=2026&month=13"), 0);
+});
+test("calendar day options follow the selected year and month", () => {
+  assert.equal(dashboardCalendarDays(2026, 2), 28);
+  assert.equal(dashboardCalendarDays(2027, 2), 28);
+  assert.equal(dashboardCalendarDays(2026, 4), 30);
+  assert.equal(dashboardCalendarDays(2026, 3), 31);
+  assert.equal(dashboardCalendarDays("", 3), 0);
+});
+test("hierarchical URLs preserve unrelated parameters and clear all period fields for GLOBAL", () => {
+  assert.equal(dashboardUrlWithPeriod("/trips/", "?source=share&range=7", "#latest", "2026-11-28"), "/trips/?source=share&period=day&year=2026&month=11&day=28#latest");
+  assert.equal(dashboardUrlWithPeriod("/fuel/", "?source=share&range=2026-11&period=month&year=2026&month=11", "", 0), "/fuel/?source=share");
+});
+test("year and day bounds use full calendar years and exact inclusive days", () => {
+  assert.deepEqual(dashboardRangeBounds("2026", "2026-12-01"), { from:"2026-01-01", to:"2026-12-01", days:335 });
+  assert.deepEqual(dashboardRangeBounds("2026-11-28", "2026-12-01"), { from:"2026-11-28", to:"2026-11-28", days:1 });
+});
+test("undated fuel stays in cash while dated fuel follows year and day selectors", () => {
+  const rows=[{date:"2026-11-28",total_ars:10000},{date:"2026-11-29",total_ars:20000},{date:"2027-11-28",total_ars:30000},{date:null,total_ars:40000}];
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026-11-28",from:"2026-11-28",to:"2026-11-28"}),[rows[0],rows[3]]);
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026",from:"2026-01-01",to:"2026-12-31"}),[rows[0],rows[1],rows[3]]);
 });

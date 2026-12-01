@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDataFina, readTripBreakdown } from "../public/data-fina.mjs";
+import { buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
 
 const components = [
   { code: "distancia", label: "Tarifa por distancia", amount: 1000 },
@@ -493,4 +493,62 @@ test("distance recommendation stays insufficient when fewer than two distance ba
   });
   assert.equal(result.distanceRecommendation.status, "insufficient");
   assert.equal(result.distanceRecommendation.preferred, null);
+});
+
+
+test("historical records compute global day/hour/trip/km maxima and leave missing sessions unknown", () => {
+  const trips=[
+    {id:"day-best-1",date:"2026-11-28",start:"18:10",amount:100000,km:null,km_source:"unknown"},
+    {id:"day-best-2",date:"2026-11-28",start:"18:30",amount:65000,km:null,km_source:"unknown"},
+    {id:"hour-best-1",date:"2026-11-21",start:"21:05",amount:150000,km:null,km_source:"unknown"},
+    {id:"hour-best-2",date:"2026-11-22",start:"21:45",amount:133400,km:null,km_source:"unknown"},
+    {id:"paid-long",date:"2026-11-20",start:"17:29",amount:38300,km:54.5,km_source:"actual"},
+    {id:"km-day",date:"2026-11-14",start:"19:10",amount:1000,km:50,km_source:"actual"},
+    {id:"km-day-2",date:"2026-11-14",start:"20:10",amount:1000,km:46,km_source:"actual"},
+    {id:"estimated-only",date:"2026-11-30",start:"18:00",amount:5000,km:120,km_source:"estimated"}
+  ];
+  const records=buildHistoricalRecords({trips,rewards:[{date:"2026-11-28",amount:1000,label:"Bono de actividad"},{date:"2026-11-28",amount:9000,label:"Reembolso de DiDi"}],sessions:[]});
+  assert.deepEqual(records.bestEarningDay,{date:"2026-11-28",gross:166000,tripCount:2});
+  assert.deepEqual(records.bestHour,{hour:21,gross:283400,tripCount:2});
+  assert.equal(records.bestPaidTrip.id,"hour-best-1");
+  assert.deepEqual(records.longestTrip,{id:"paid-long",date:"2026-11-20",start:"17:29",km:54.5,amount:38300});
+  assert.deepEqual(records.mostPassengerKmDay,{date:"2026-11-14",km:96,tripCount:2});
+  assert.deepEqual(records.mostConnectedHours,{status:"unavailable",date:null,minutes:null});
+});
+test("connected-hours historical record sums known session duration by date", () => {
+  const records=buildHistoricalRecords({trips:[],rewards:[],sessions:[{date:"2026-11-20",connected_minutes:240},{date:"2026-11-20",connected_minutes:180},{date:"2026-11-21",connected_minutes:300}]});
+  assert.deepEqual(records.mostConnectedHours,{status:"recorded",date:"2026-11-20",minutes:420});
+});
+
+test("fuel amounts preserve centavos in dated and undated cash totals", () => {
+  const result = buildDataFina({
+    trips: [{ date: "2026-11-30", start: "18:00", amount: 100000 }],
+    rewards: [],
+    sessions: [],
+    fuel: [{ date: "2026-11-30", total_ars: 40000.03 }, { date: null, total_ars: 40000.03 }]
+  });
+  assert.equal(result.fuelSpend, 80000.06);
+  assert.equal(result.undatedFuelSpend, 40000.03);
+  assert.ok(Math.abs(result.cashNet - 19999.94) < 0.000001);
+});
+
+test("global cash reconciles all 15 live fuel receipts including fractional cents and undated purchases", () => {
+  const fuel = [
+    { date: null, total_ars: 30000 }, { date: null, total_ars: 30000 }, { date: null, total_ars: 30000 },
+    { date: "2026-11-30", total_ars: 40000 },
+    { date: "2026-11-28", total_ars: 40000.03 }, { date: "2026-11-28", total_ars: 40000.03 },
+    { date: "2026-11-23", total_ars: 40000 }, { date: "2026-11-21", total_ars: 40000 },
+    { date: "2026-11-20", total_ars: 40000 }, { date: "2026-11-19", total_ars: 30000 },
+    { date: "2026-11-17", total_ars: 30000 }, { date: "2026-11-14", total_ars: 30000 },
+    { date: "2026-11-12", total_ars: 30000 }, { date: "2026-11-11", total_ars: 30000 },
+    { date: "2026-11-10", total_ars: 20000 }
+  ];
+  const result = buildDataFina({
+    trips: [{ date: "2026-12-01", start: "18:00", amount: 1903666 }],
+    rewards: [{ date: "2026-12-01", amount: 109300 }],
+    sessions: [], fuel
+  });
+  assert.equal(result.fuelSpend, 500000.06);
+  assert.equal(result.undatedFuelSpend, 90000);
+  assert.ok(Math.abs(result.cashNet - 1512965.94) < 0.000001);
 });

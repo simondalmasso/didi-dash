@@ -70,7 +70,9 @@ function performanceMetrics(rows, minimumDates) {
 function validAmount(value) {
   if (value == null || value === "") return null;
   const amount = Number(value);
-  return Number.isInteger(amount) && amount >= 0 && amount <= 100000000 ? amount : null;
+  if (!Number.isFinite(amount) || amount < 0 || amount > 100000000) return null;
+  const cents = Math.round(amount * 100);
+  return Math.abs(amount * 100 - cents) <= 1e-6 ? cents / 100 : null;
 }
 
 function cleanCanonicalComponents(value) {
@@ -503,6 +505,125 @@ export function buildDataFina({
       unallocatedGross,
       verifiedBreakdownTotal
     }
+  };
+}
+
+function validHistoricalDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value + "T00:00:00Z"));
+}
+
+function validConnectedMinutes(session) {
+  const minutes = Number(session?.connected_minutes);
+  if (Number.isFinite(minutes) && minutes > 0 && minutes <= 16 * 60) return minutes;
+  const start = /^(?:([01]\\d|2[0-3])):([0-5]\\d)$/.exec(String(session?.connected_start ?? ""));
+  const end = /^(?:([01]\\d|2[0-3])):([0-5]\\d)$/.exec(String(session?.connected_end ?? ""));
+  if (!start || !end) return null;
+  const startMinutes = Number(start[1]) * 60 + Number(start[2]);
+  let endMinutes = Number(end[1]) * 60 + Number(end[2]);
+  if (endMinutes <= startMinutes) endMinutes += 24 * 60;
+  const duration = endMinutes - startMinutes;
+  return duration > 0 && duration <= 16 * 60 ? duration : null;
+}
+
+export function buildHistoricalRecords({ trips = [], rewards = [], sessions = [] } = {}) {
+  const tripRows = (Array.isArray(trips) ? trips : []).filter((row) =>
+    row && validHistoricalDate(row.date) && validAmount(row.amount) != null
+  );
+  const rewardRows = (Array.isArray(rewards) ? rewards : []).filter((row) =>
+    row && validHistoricalDate(row.date) && validAmount(row.amount) != null &&
+    !/reembolso/i.test(String(row.label ?? ""))
+  );
+  const earningsByDay = new Map();
+  const addDay = (date) => {
+    if (!earningsByDay.has(date)) earningsByDay.set(date, { date, gross: 0, tripCount: 0 });
+    return earningsByDay.get(date);
+  };
+  for (const row of tripRows) {
+    const day = addDay(row.date);
+    day.gross += validAmount(row.amount);
+    day.tripCount += 1;
+  }
+  for (const row of rewardRows) addDay(row.date).gross += validAmount(row.amount);
+  const bestEarningDay = [...earningsByDay.values()].sort((a, b) =>
+    b.gross - a.gross || a.date.localeCompare(b.date)
+  )[0] ?? null;
+
+  const byHour = new Map();
+  for (const row of tripRows) {
+    const hour = tripStartHour(row);
+    if (hour == null) continue;
+    const entry = byHour.get(hour) ?? { hour, gross: 0, tripCount: 0 };
+    entry.gross += validAmount(row.amount);
+    entry.tripCount += 1;
+    byHour.set(hour, entry);
+  }
+  const bestHour = [...byHour.values()].sort((a, b) =>
+    b.gross - a.gross || a.hour - b.hour
+  )[0] ?? null;
+
+  const bestPaidTrip = tripRows.slice().sort((a, b) =>
+    validAmount(b.amount) - validAmount(a.amount) ||
+    a.date.localeCompare(b.date) || String(a.start ?? "").localeCompare(String(b.start ?? ""))
+  )[0] ?? null;
+
+  const actualKmTrips = tripRows.filter((row) => {
+    const km = Number(row.km);
+    const source = row.km_source ?? (km > 0 ? "actual" : "unknown");
+    return Number.isFinite(km) && km > 0 && source === "actual";
+  });
+  const longestTripRow = actualKmTrips.slice().sort((a, b) =>
+    Number(b.km) - Number(a.km) ||
+    a.date.localeCompare(b.date) || String(a.start ?? "").localeCompare(String(b.start ?? ""))
+  )[0] ?? null;
+  const longestTrip = longestTripRow ? {
+    id: longestTripRow.id ?? null,
+    date: longestTripRow.date,
+    start: longestTripRow.start ?? null,
+    km: Number(longestTripRow.km),
+    amount: validAmount(longestTripRow.amount)
+  } : null;
+
+  const kmByDay = new Map();
+  for (const row of actualKmTrips) {
+    const entry = kmByDay.get(row.date) ?? { date: row.date, km: 0, tripCount: 0 };
+    entry.km += Number(row.km);
+    entry.tripCount += 1;
+    kmByDay.set(row.date, entry);
+  }
+  const mostPassengerKmDay = [...kmByDay.values()].sort((a, b) =>
+    b.km - a.km || a.date.localeCompare(b.date)
+  )[0] ?? null;
+  if (mostPassengerKmDay) mostPassengerKmDay.km = Math.round((mostPassengerKmDay.km + Number.EPSILON) * 100) / 100;
+
+  const connectedByDay = new Map();
+  for (const row of (Array.isArray(sessions) ? sessions : [])) {
+    if (!row || !validHistoricalDate(row.date)) continue;
+    const minutes = validConnectedMinutes(row);
+    if (minutes == null) continue;
+    connectedByDay.set(row.date, (connectedByDay.get(row.date) ?? 0) + minutes);
+  }
+  const connectedDay = [...connectedByDay].sort((a, b) =>
+    b[1] - a[1] || a[0].localeCompare(b[0])
+  )[0] ?? null;
+  const mostConnectedHours = connectedDay
+    ? { status: "recorded", date: connectedDay[0], minutes: connectedDay[1] }
+    : { status: "unavailable", date: null, minutes: null };
+
+  return {
+    bestEarningDay: bestEarningDay ? {
+      date: bestEarningDay.date,
+      gross: Math.round((bestEarningDay.gross + Number.EPSILON) * 100) / 100,
+      tripCount: bestEarningDay.tripCount
+    } : null,
+    bestHour: bestHour ? { ...bestHour } : null,
+    bestPaidTrip: bestPaidTrip ? {
+      id: bestPaidTrip.id ?? null, date: bestPaidTrip.date, start: bestPaidTrip.start ?? null,
+      amount: validAmount(bestPaidTrip.amount), km: bestPaidTrip.km ?? null,
+      km_source: bestPaidTrip.km_source ?? null
+    } : null,
+    longestTrip,
+    mostConnectedHours,
+    mostPassengerKmDay
   };
 }
 
