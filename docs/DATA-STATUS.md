@@ -1,6 +1,50 @@
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-12-01
+## Snapshot vigente — producción verificada el 2026-12-01 13:25 UTC
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export independiente posterior al commit: 2026-12-01T13:25:36.151Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Valor POST |
+|---|---:|
+| Viajes | **495** |
+| Bruto de viajes | **ARS 1.909.766** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **15 / ARS 500.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+La caja tras combustible registrado, incluyendo recompensas, es **ARS 1.519.065,94** (viajes + recompensas − compras de combustible registradas). **No es utilidad ni beneficio neto.**
+
+### Dos tarjetas A22 incorporadas el 2026-12-01
+
+La captura del Samsung Galaxy A22 del 25/11/2026 muestra dos tarjetas consecutivas DiDi Express a las 9:43 pm, convertidas a hora local 21:43. Evidencia OCR: frame_0062.json (ARS 3.400, confianza 0,998) y frame_0063.json (ARS 2.700, confianza 0,985). El PRE tenía 19 viajes por ARS 68.000 ese día y ninguna fila DiDi en el slot 21:43.
+
+| Fecha | Hora | Plataforma | Importe |
+|---|---:|---|---:|
+| 2026-11-25 | 21:43 | DiDi Express | ARS 3.400 |
+| 2026-11-25 | 21:43 | DiDi Express | ARS 2.700 |
+| **Total** | | **2 viajes** | **ARS 6.100** |
+
+Los dos registros se almacenan con source=a22_same_minute_pair, km=null, km_source=unknown y min=0. Ese cero es un placeholder de captura, no una duración medida ni horas conectadas. No se asignaron kilómetros ni datos de pasajeros.
+
+### Preview, commit, reconciliación y respaldos
+
+- Workflow de GitHub Actions: run 46655835891, One-time A22 dual-card ingest.
+- Preview: HTTP 200, dry_run=true; 2 nuevas, 0 actualizadas, 0 duplicadas y 0 ambiguas. No escribió KV.
+- Commit: HTTP 201, dry_run=false; 2 insertadas, 0 actualizadas, 0 duplicadas y 0 ambiguas.
+- Delta diario: 25/11 pasa de 19 viajes / ARS 68.000 a 21 viajes / ARS 74.100 (+2 / +ARS 6.100).
+- Export POST: 495 viajes; el bruto total sube de ARS 1.903.666 a ARS 1.909.766. Los 493 viajes preexistentes permanecen idénticos por ID/contenido.
+- Recompensas, combustible, sesiones y retiros son idénticos al PRE. Las cinco colecciones informan truncated=false.
+- Backup PRE externo: ledger-20261201-132353-pre.json; SHA-256 4d3a7d7ef8c48cf811bbd5d8bfdff5114f08fd07954b73472b21cacfc96f05a1.
+- Backup POST externo: ledger-20261201-132353-post.json; SHA-256 f79d51e00b0589678846bea974c38e9b5d505c19e86560bc0561394cc8ad5993.
+- Recibo PREVIEW SHA-256: 0df6400d5031afa8ed777b6ca1889ecd35ebfeb7956f8eee95e6f7ce31990879. Recibo COMMIT SHA-256: 0a44c1d969e045578d32cf5ed9bb9f7a99ed66fecb30016a84c56407819130dd.
+- Los respaldos y recibos se guardaron fuera del repositorio en C:\Users\Simon\Documents\didi-dash-backups\a22-pair-20261201.
+
+**Privacidad y alcance:** el payload incluyó solo fecha, hora, importe, plataforma, procedencia y campos desconocidos explícitos. No incluyó datos de pasajeros ni ubicación. La excepción de identidad del par A22 solo opera cuando ambas filas llevan la marca de procedencia específica; si comparte slot con una fila sin esa marca, el Worker devuelve ambiguous y no inserta. El workflow de un solo uso y su script fueron eliminados del repositorio tras completar esta única operación; los respaldos y recibos permanecen fuera del repositorio.
+
+---
+
+## Histórico — snapshot PRE/POST anterior verificado el 2026-12-01 09:44 UTC
 
 **Fuente canónica:** `GET /api/health` y `GET /api/export` del Worker público, después de la ingesta YPF reconciliada. Export: `2026-12-01T09:44:15.462Z`, schema 3. Health: `ok=true`, `storage=kv`. Las cinco colecciones informan `truncated=false`.
 

@@ -58,12 +58,17 @@ test("data-fina documentation preserves the historical sample and records the cu
   assert.match(status, /17 reconciled detail screens/);
   assert.match(status, /ARS 100,000/);
   assert.match(status, /ARS 700,900/);
-  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01/);
-  assert.match(status, /493/);
-  assert.match(status, /ARS 1\.903\.666/);
+  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01 13:25 UTC/);
+  assert.match(status, /Viajes \| \*\*495\*\*/);
+  assert.match(status, /ARS 1\.909\.766/);
   assert.match(status, /15 \/ ARS 500\.000,06/);
   assert.match(status, /ARS 120\.000,06/);
-  assert.match(readme, /493 trips \/ ARS 1,903,666 gross/);
+  assert.match(status, /ARS 1\.519\.065,94/);
+  assert.match(status, /a22_same_minute_pair/);
+  assert.match(status, /46655835891/);
+  assert.match(status, /0df6400d5031afa8ed777b6ca1889ecd35ebfeb7956f8eee95e6f7ce31990879/);
+  assert.match(status, /workflow de un solo uso y su script fueron eliminados del repositorio/);
+  assert.match(readme, /495 trips \/ ARS 1,909,766 gross/);
   assert.match(readme, /15 fuel purchases \/ ARS 500,000\.06/);
   for (const code of ["distancia", "tiempo", "espera", "base_dinamica", "diferencial", "reembolso_tarifario"]) {
     assert.match(schema, new RegExp(code));

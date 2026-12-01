@@ -22,7 +22,7 @@ El módulo RÉCORDS HISTÓRICOS aparece en Historial y se calcula siempre sobre 
 | Récord | Regla | Snapshot actual |
 |---|---|---:|
 | Día con mayor ganancia registrada | Viajes del día + recompensas observadas; se excluyen reembolsos | 28/11/2026 · ARS 165.100 · 34 viajes |
-| Horario con mayor ingreso bruto | Hora de inicio del viaje; suma solo importes de viajes | 21:00–21:59 · ARS 283.400 · 75 viajes |
+| Horario con mayor ingreso bruto | Hora de inicio del viaje; suma solo importes de viajes | 21:00–21:59 · ARS 289.500 · 77 viajes |
 | Viaje mejor pago | Importe máximo de una fila de viaje | 20/11/2026 17:29 · ARS 38.300 |
 | Viaje más largo | Máximo individual de kilómetros reales | 20/11/2026 17:29 · 54,5 km |
 | Día con más horas conectado | Suma de sesiones/turnos cuya duración está registrada | INDETERMINADO: 0 sesiones sincronizadas |
@@ -46,7 +46,7 @@ Entre las dos bandas elegibles, la corta observa aproximadamente 16,4% más ingr
 
 El Worker conserva 15 compras de combustible por ARS 500.000,06: ARS 410.000,06 fechadas y ARS 90.000 correspondientes a tres compras antiguas sin fecha. El agregador ahora acepta importes con hasta dos decimales; antes el validador analítico rechazaba los dos importes de ARS 40.000,03. La caja GLOBAL se verifica como:
 
-ARS 1.903.666,00 viajes + ARS 109.300,00 recompensas − ARS 500.000,06 combustible = ARS 1.512.965,94.
+ARS 1.909.766,00 viajes + ARS 109.300,00 recompensas − ARS 500.000,06 combustible = ARS 1.519.065,94.
 
 La caja es efectivo registrado después de compras de combustible, no beneficio operativo ni conciliación bancaria.
 
@@ -62,4 +62,4 @@ La caja es efectivo registrado después de compras de combustible, no beneficio 
 
 La captura A22 del 25/11/2026 contiene dos tarjetas Express a las 21:43: ARS 3.400 (OCR 0,998) y ARS 2.700 (OCR 0,985). El export PRE consultado el 01/12 tiene 19 viajes de ese día (ARS 68.000) y ninguna fila en el slot 21:43. El importador solo permite separarlas si ambas filas llevan la procedencia explícita a22_same_minute_pair; si una fila existente no tiene esa procedencia y comparte el slot, el preview debe marcarlas ambiguas. No se cambia la regla general de deduplicación.
 
-El commit de estos dos registros queda condicionado a un preview autenticado con INGEST_TOKEN, que debe informar exactamente 2 inserts, 0 updates, 0 duplicates y 0 ambiguous. Después del commit se comprueban las cinco colecciones, el delta de 2 viajes/ARS 6.100, la suma diaria ARS 74.100 y la integridad de cada registro preexistente.
+**Conciliación completada:** workflow run 46655835891. Preview HTTP 200 y commit HTTP 201; ambos clasificaron exactamente 2 inserts, 0 updates, 0 duplicates y 0 ambiguous. El POST confirmó 21 viajes / ARS 74.100 el 25/11 (delta ARS 6.100), 495 viajes y ARS 1.909.766 de bruto total. Los 493 viajes PRE y las otras cuatro colecciones permanecieron idénticos; todas las colecciones quedaron sin truncar. PRE/POST y recibos están respaldados fuera del repositorio; hashes y ubicación constan en docs/DATA-STATUS.md. El workflow y script temporales fueron retirados inmediatamente después de la importación.
