@@ -1,4 +1,4 @@
-# Etios Earnings · Didi Dash
+ Didi Dash
 
 Mobile-first, public read-only dashboard for DiDi/Uber driving, ride earnings, rewards and vehicle operating costs.
 
