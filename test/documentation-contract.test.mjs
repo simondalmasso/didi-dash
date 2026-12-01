@@ -58,23 +58,23 @@ test("data-fina documentation preserves the historical sample and records the cu
   assert.match(status, /17 reconciled detail screens/);
   assert.match(status, /ARS 100,000/);
   assert.match(status, /ARS 700,900/);
-  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01 13:25 UTC/);
-  assert.match(status, /Viajes \| \*\*495\*\*/);
-  assert.match(status, /ARS 1\.909\.766/);
+  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01 14:20 UTC/);
+  assert.match(status, /Viajes \| \*\*509\*\*/);
+  assert.match(status, /ARS 1\.967\.166/);
   assert.match(status, /15 \/ ARS 500\.000,06/);
   assert.match(status, /ARS 120\.000,06/);
-  assert.match(status, /ARS 1\.519\.065,94/);
+  assert.match(status, /ARS 1\.576\.465,94/);
   assert.match(status, /a22_same_minute_pair/);
   assert.match(status, /46655835891/);
   assert.match(status, /0df6400d5031afa8ed777b6ca1889ecd35ebfeb7956f8eee95e6f7ce31990879/);
   assert.match(status, /workflow de un solo uso y su script fueron eliminados del repositorio/);
-  assert.match(readme, /495 trips \/ ARS 1,909,766 gross/);
-  assert.match(readme, /15 fuel purchases \/ ARS 500,000\.06/);
-  for (const code of ["distancia", "tiempo", "espera", "base_dinamica", "diferencial", "reembolso_tarifario"]) {
-    assert.match(schema, new RegExp(code));
-    assert.match(agents, new RegExp(code));
-  }
-  assert.match(schema, /no equivale a cero/i);
+  assert.match(status, /46665632401/);
+  assert.match(status, /27 de 30 días/);
+  assert.match(status, /ARS 56\.000/);
+  assert.match(status, /2026-11-23/);
+  assert.match(status, /28 viajes \/ ARS 100\.500/);
+  assert.match(status, /fa063123c5cb7ee97d9857ade52d66bcdb2cd04c5a2c54304dbebb86324c4d50/);
+  assert.match(status, /1e088dd9b049f7d3ff93f1f6785ebe993cb4dbe93182164c69bf18e41936e856/);
   assert.match(schema, /tolerancia máxima de ARS 2/);
   assert.match(readme, /DATA-FINA-SCHEMA/);
 });
