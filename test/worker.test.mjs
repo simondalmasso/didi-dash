@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import worker from "../src/index.js";
 
-const ACCESS_EMAIL = "simondalmasso44@gmail.com";
+const ACCESS_EMAIL = "owner@example.test";
 const ACCESS_AUDIENCE = "didi-dash-test-audience";
 const { privateKey: accessPrivateKey, publicKey: accessPublicKey } = await generateKeyPair("RS256");
 const accessJwk = await exportJWK(accessPublicKey);

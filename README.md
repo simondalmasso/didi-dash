@@ -19,7 +19,7 @@ Each trip has a `km_source`:
 
 - `actual`: kilometres read from the DiDi trip detail screen.
 - `estimated`: route-distance estimate computed from pickup to drop-off. Always send this value explicitly; the API must not infer it.
-- `unknown`: no distance is available. This is applied when `km` is zero.
+- `unknown`: no distance is available. Store `km: null` with `km_source: "unknown"`; a numeric zero is not an observed distance.
 
 For backwards compatibility, a positive `km` without `km_source` defaults to `actual`. New importers should always send `km_source` explicitly.
 
@@ -67,11 +67,20 @@ Trip-level kilometres measure only the passenger ride. They are not the vehicle'
 
 ## Deploy
 
-Production deploy is automated by GitHub Actions on successful pushes to `main`. The workflow runs the test suite first and then deploys the Worker using repository secrets. The authorized Windows Wrangler profile remains available for recovery or manual deployment, but it is no longer the normal production path.
+Production deploy is automated by GitHub Actions on successful pushes to main. The workflow runs the test suite before deploying with the Cloudflare account ID and API token. It does not pass or create an ingestion bearer secret. The Cloudflare Access application is configured independently and protects only the ingestion hostname/path.
 
+## One-time Cloudflare Access setup
+
+Create a Self-hosted Access application in Zero Trust > Access > Applications for the exact destination didi-dash.simondalmasso44.workers.dev/api/ingest. Do not enable Worker-level protection: the dashboard and public GET APIs must remain public. Add an Allow policy for the owner's exact verified email and a Service Auth policy for one dedicated Service Token. Do not use an any-service-token rule.
+
+Set CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD, CF_ACCESS_ALLOWED_EMAIL, and CF_ACCESS_SERVICE_TOKEN_CLIENT_ID in Workers & Pages > didi-dash > Settings > Variables. These are non-secret configuration values. The browser uses the /api/ingest?login=1 Access sign-in flow. The Worker validates the signed JWT against the Access JWKS, issuer, audience, expiry, token type and either the allowlisted email or the exact Service Token common_name.
+
+Create one dedicated Access Service Token for the TIRÓN/PowerShell automation and allow only that token in the Service Auth policy. Store its Client ID and Client Secret in Windows Credential Manager under didi-dash/CF_ACCESS_CLIENT_ID and didi-dash/CF_ACCESS_CLIENT_SECRET. The Client ID must match CF_ACCESS_SERVICE_TOKEN_CLIENT_ID. The Client Secret is never stored in the Worker, repository, workflow, payload, or dashboard.
+
+Do not deploy the Access gate until the Access application, both policies, all four Worker variables and the Windows Credential Manager pair are configured. The browser uses the user policy; scripts/tiron/invoke-ingest.ps1 uses the Service Token headers. Without the required Worker variables, the Worker fails closed with HTTP 503 for ingestion.
 ## Private ingestion
 
-POST /api/ingest is protected by the Cloudflare Access application for the exact path. Sign in once through the dashboard link /api/ingest?login=1; Cloudflare Access establishes the browser Access session. Same-origin preview and commit requests include that session automatically. The Worker validates the signed Cf-Access-Jwt-Assertion against the configured issuer, audience, signature, expiry and one allowlisted email. No Authorization Bearer header or INGEST_TOKEN is used.
+POST /api/ingest is protected by the Cloudflare Access application for the exact path. Sign in once through the dashboard link /api/ingest?login=1; Cloudflare Access establishes the browser Access session. Same-origin preview and commit requests include that session automatically. The Worker validates the signed Cf-Access-Jwt-Assertion against the configured issuer, audience, signature, expiry and token type. It accepts either the exact allowlisted human email or the exact configured Service Token Client ID in common_name. No Authorization Bearer header or INGEST_TOKEN is used.
 
 Content-Type: application/json
 A request accepts up to 500 total records:
