@@ -2,7 +2,7 @@
 
 ## Filtros jerárquicos
 
-Panel, Historial y Nafta comparten tres controles sincronizados: GLOBAL, AÑO, MES y DÍA. La selección afecta los KPIs, tablas y gráficos de la vista; cambiar de página conserva los parámetros.
+Panel, Historial y Nafta comparten tres controles sincronizados: GLOBAL, AÑO, MES y DÍA. La selección afecta los KPIs, tablas y gráficos de la vista; cambiar de página conserva los parámetros. Los selectores son una selección pendiente: cambiar año, mes o día no modifica los datos ni la URL aplicada. El botón IR confirma el período y actualiza la vista y el enlace compartible. GLOBAL también se confirma con IR.
 
 | Nivel | URL | Límites |
 |---|---|---|

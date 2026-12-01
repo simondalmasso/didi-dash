@@ -245,6 +245,12 @@ header{flex-direction:column;align-items:stretch;gap:9px}
 .period-control select:disabled{opacity:.36;cursor:not-allowed}
 .period-control select:focus-visible,.period-hierarchical button:focus-visible{outline:2px solid #c7f36a;outline-offset:2px}
 .period-summary{grid-column:1/-1;padding:1px 3px 0;color:#92929a;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.period.period-hierarchical{grid-template-columns:auto repeat(3,minmax(90px,1fr)) auto}
+.period-apply{height:42px;min-width:60px;padding:0 14px;border:1px solid #c7f36a;border-radius:10px;background:#c7f36a;color:#08090a;font-size:11px;font-weight:850;letter-spacing:.08em;transition:opacity .15s ease,filter .15s ease}
+.period-apply:disabled{opacity:.32;cursor:not-allowed;filter:saturate(.4)}
+.period-apply:not(:disabled):hover{filter:brightness(1.08)}
+.period.period-hierarchical button.period-apply:not(:disabled){background:#c7f36a;color:#08090a;border-color:#c7f36a}
+.period.period-hierarchical button.period-apply:disabled{background:transparent;color:#92929a;border-color:rgba(199,243,106,.28)}
 .history-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .history-record{min-width:0;padding:13px;border:1px solid rgba(255,255,255,.075);border-radius:15px;background:linear-gradient(145deg,#141417,#0b0b0d)}
 .history-record-label{font-size:9px;letter-spacing:.09em;text-transform:uppercase;font-weight:750;color:#92929a}
@@ -252,7 +258,7 @@ header{flex-direction:column;align-items:stretch;gap:9px}
 .history-record-meta{font-size:10px;line-height:1.45;color:#92929a;margin-top:5px}
 .history-record-status{display:inline-block;margin-top:8px;padding:4px 7px;border:1px solid rgba(199,243,106,.17);border-radius:999px;background:rgba(199,243,106,.06);font-size:9px;color:#c7f36a}
 .history-record-status.unknown{border-color:rgba(244,199,106,.22);background:rgba(244,199,106,.06);color:#f4c76a}
-  /* mobile hierarchical period controls */@media(max-width:760px){.period.period-hierarchical{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;gap:6px}.period-hierarchical .period-global{grid-column:1/-1;width:100%;height:40px}.period-control select{height:40px;padding:0 7px;font-size:10px}.period-control{font-size:8px}.history-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.history-actions .period.period-hierarchical{width:100%;flex:1}}
+  /* mobile hierarchical period controls */@media(max-width:760px){.period.period-hierarchical{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0;gap:6px}.period-hierarchical .period-global{grid-column:1/-1;width:100%;height:40px}.period-hierarchical .period-apply{grid-column:1/-1;width:100%;height:40px}.period-control select{height:40px;padding:0 7px;font-size:10px}.period-control{font-size:8px}.history-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.history-actions .period.period-hierarchical{width:100%;flex:1}}
   /* compact mobile history cards */@media(max-width:360px){.period.period-hierarchical{gap:5px}.period-control select{font-size:9px;padding:0 5px}.history-record-grid{gap:7px}.history-record{padding:10px}}
 @media(max-width:420px){#data-fina-cash-net{font-size:clamp(27px,8.4vw,34px);letter-spacing:-.055em}}
 </style>
@@ -283,14 +289,14 @@ header{flex-direction:column;align-items:stretch;gap:9px}
       </nav>
       <div class="toolbar" data-area="dashboard">
         <div><strong>Panel general</strong><div class="subhead" style="margin:4px 0 0">Ingresos, nafta y rendimiento del vehículo.</div></div>
-        <div class="period period-hierarchical" data-period-controls aria-label="Período del panel"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
+        <div class="period period-hierarchical" data-period-controls aria-label="Período del panel"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><button type="button" class="period-apply" data-period-apply disabled>IR</button><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
       </div>
       <div class="toolbar" data-area="inputs">
         <div><strong>Inputs</strong><div class="subhead" style="margin:4px 0 0">Cargas, costos y turnos del vehículo.</div></div>
       </div>
       <div class="toolbar" data-area="history">
         <div><strong>Historial de viajes</strong><div class="subhead" style="margin:4px 0 0">Viajes y recompensas registrados.</div></div>
-        <div class="history-actions"><div class="period period-hierarchical" data-period-controls aria-label="Período del historial"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
+        <div class="history-actions"><div class="period period-hierarchical" data-period-controls aria-label="Período del historial"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><button type="button" class="period-apply" data-period-apply disabled>IR</button><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
       </div>
       </div>
       <section class="hero-panel" data-area="dashboard">
@@ -524,7 +530,7 @@ header{flex-direction:column;align-items:stretch;gap:9px}
       </section>
       <div class="toolbar" data-area="fuel">
         <div><strong>Nafta · costos y consumo</strong><div class="subhead" style="margin:4px 0 0">Compras registradas, litros observados y consumo calculado por evidencia.</div></div>
-        <div class="period period-hierarchical" data-period-controls aria-label="Período de combustible"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
+        <div class="period period-hierarchical" data-period-controls aria-label="Período de combustible"><button type="button" class="period-global active" data-period-global aria-pressed="true">GLOBAL</button><label class="period-control"><span>AÑO</span><select data-period-year aria-label="Anio"><option value="">AÑO</option><option value="2026">2026</option><option value="2027">2027</option></select></label><label class="period-control"><span>MES</span><select data-period-month aria-label="Mes" disabled><option value="">MES</option><option value="01">ENERO</option><option value="02">FEBRERO</option><option value="03">MARZO</option><option value="04">ABRIL</option><option value="05">MAYO</option><option value="06">JUNIO</option><option value="07">JULIO</option><option value="08">AGOSTO</option><option value="09">SEPTIEMBRE</option><option value="10">OCTUBRE</option><option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option></select></label><label class="period-control"><span>DÍA</span><select data-period-day aria-label="Dia" disabled><option value="">DÍA</option></select></label><button type="button" class="period-apply" data-period-apply disabled>IR</button><div class="period-summary" data-period-summary>GLOBAL · Todo el historial</div></div>
       </div>
       <section class="grid kpis" data-area="fuel" id="fuel-dashboard-kpis">
         <div class="kpi"><div class="label">Gasto en compras</div><div id="fuel-board-spend" class="value">—</div><div id="fuel-board-count" class="hint">Tickets registrados</div></div>
@@ -1815,15 +1821,19 @@ import { renderHelioCards } from "/helio-cards.mjs";
     return "GLOBAL · Todo el historial";
   }
 
+  let pendingPeriodRange = state.range;
+
   function renderPeriodControls() {
-    const parts = periodParts(state.range);
-    const summary = periodLabel(state.range);
+    const parts = periodParts(pendingPeriodRange);
+    const isPending = pendingPeriodRange !== state.range;
+    const summary = periodLabel(pendingPeriodRange) + (isPending ? " · PENDIENTE" : " · APLICADO");
     document.querySelectorAll("[data-period-controls]").forEach((container) => {
       const global = container.querySelector("[data-period-global]");
       const year = container.querySelector("[data-period-year]");
       const month = container.querySelector("[data-period-month]");
       const day = container.querySelector("[data-period-day]");
       const caption = container.querySelector("[data-period-summary]");
+      const apply = container.querySelector("[data-period-apply]");
       if (!global || !year || !month || !day) return;
       year.value = parts.year;
       month.value = parts.month;
@@ -1838,10 +1848,12 @@ import { renderHelioCards } from "/helio-cards.mjs";
       global.classList.toggle("active", isGlobal);
       global.setAttribute("aria-pressed", String(isGlobal));
       if (caption) caption.textContent = summary.toLocaleUpperCase("es-AR");
+      if (apply) apply.disabled = !isPending;
     });
   }
 
   function setDashboardPeriod(range) {
+    pendingPeriodRange = range;
     state.range = range;
     window.history.replaceState(window.history.state, "", dashboardUrlWithPeriod(location.pathname, location.search, location.hash, range));
     const activeParams = new URLSearchParams(location.search);
@@ -1859,20 +1871,31 @@ import { renderHelioCards } from "/helio-cards.mjs";
 
   document.querySelectorAll("[data-period-controls]").forEach((container) => {
     container.addEventListener("click", (event) => {
-      if (event.target.closest("[data-period-global]")) setDashboardPeriod(0);
+      if (event.target.closest("[data-period-global]")) {
+        pendingPeriodRange = 0;
+        renderPeriodControls();
+        return;
+      }
+      if (event.target.closest("[data-period-apply]")) setDashboardPeriod(pendingPeriodRange);
     });
     container.addEventListener("change", (event) => {
       const target = event.target;
-      if (target.matches("[data-period-year]")) { setDashboardPeriod(target.value || 0); return; }
+      if (target.matches("[data-period-year]")) {
+        pendingPeriodRange = target.value || 0;
+        renderPeriodControls();
+        return;
+      }
       if (target.matches("[data-period-month]")) {
         const year = container.querySelector("[data-period-year]").value;
-        if (year) setDashboardPeriod(target.value ? year + "-" + target.value : year);
+        if (year) pendingPeriodRange = target.value ? year + "-" + target.value : year;
+        renderPeriodControls();
         return;
       }
       if (target.matches("[data-period-day]")) {
         const year = container.querySelector("[data-period-year]").value;
         const month = container.querySelector("[data-period-month]").value;
-        if (year && month) setDashboardPeriod(target.value ? year + "-" + month + "-" + target.value : year + "-" + month);
+        if (year && month) pendingPeriodRange = target.value ? year + "-" + month + "-" + target.value : year + "-" + month;
+        renderPeriodControls();
       }
     });
   });
