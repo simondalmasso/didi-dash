@@ -26,3 +26,13 @@ test("TIRÓN ingestion uses Cloudflare Access service credentials from Windows C
   assert.match(script, /CF-Access-Client-Secret/);
   assert.doesNotMatch(script, /INGEST_TOKEN|Authorization.*Bearer/);
 });
+
+test("TIRÓN credential provisioning stores the service-token pair in Windows Credential Manager without plaintext output", () => {
+  const script = readFileSync(new URL("../scripts/tiron/set-access-credentials.ps1", import.meta.url), "utf8");
+  assert.match(script, /Read-Host .* -AsSecureString/);
+  assert.match(script, /CredWriteW/);
+  assert.match(script, /didi-dash\/CF_ACCESS_CLIENT_ID/);
+  assert.match(script, /didi-dash\/CF_ACCESS_CLIENT_SECRET/);
+  assert.match(script, /ZeroFreeBSTR/);
+  assert.doesNotMatch(script, /Write-Output.*secret|INGEST_TOKEN|Authorization.*Bearer/i);
+});

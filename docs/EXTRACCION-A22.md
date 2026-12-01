@@ -116,4 +116,4 @@ Captura ~1–2 s/frame (auto-swipe); OCR ~2–3 s/frame en CPU. Un mes de histor
 
 ### Envío autenticado del lote TIRÓN
 
-Usar scripts/tiron/invoke-ingest.ps1 -Mode preview -PayloadPath <payload.json> y revisar el recibo antes de -Mode commit. El script usa un Service Token de Cloudflare Access guardado en Windows Credential Manager (didi-dash/CF_ACCESS_CLIENT_ID y didi-dash/CF_ACCESS_CLIENT_SECRET); nunca vuelve a usar INGEST_TOKEN ni emite los valores. El Worker valida la firma RS256, issuer, audience, expiración y el common_name igual al Client ID configurado.
+Usar scripts/tiron/invoke-ingest.ps1 -Mode preview -PayloadPath <payload.json> y revisar el recibo antes de -Mode commit. Antes del primer uso, ejecutar scripts/tiron/set-access-credentials.ps1 para guardar el Client ID y el Client Secret en Windows Credential Manager (el secreto se solicita como SecureString). El script de envío usa esos valores desde memoria (didi-dash/CF_ACCESS_CLIENT_ID y didi-dash/CF_ACCESS_CLIENT_SECRET); nunca vuelve a usar INGEST_TOKEN ni emite los valores. El Worker valida la firma RS256, issuer, audience, expiración y el common_name igual al Client ID configurado.
