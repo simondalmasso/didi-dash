@@ -1,6 +1,66 @@
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-12-01 13:25 UTC
+## Snapshot vigente — producción verificada el 2026-12-01 14:20 UTC
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export POST independiente: 2026-12-01T14:20:26.807Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Valor POST |
+|---|---:|
+| Viajes | **509** |
+| Bruto de viajes | **ARS 1.967.166** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **15 / ARS 500.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+La caja tras combustible registrado, incluyendo recompensas, es **ARS 1.576.465,94**. Es efectivo registrado después de cargas de combustible, no utilidad ni beneficio neto operativo.
+
+### Conciliación de los 30 importes diarios suministrados (02/11–01/12)
+
+Se compararon los 30 importes diarios contra el export completo de producción. Para ingresos diarios se suman viajes y recompensas que no estén marcadas como reembolso. Los registros etiquetados como Reembolso de DiDi se excluyen de ingresos, aunque permanezcan en la colección de recompensas/caja.
+
+- **27 de 30 días coinciden exactamente.**
+- **23/11 cerrado:** 28 viajes por ARS 100.500, exactamente el total informado.
+- **07/11 pendiente:** ARS 81.800 en viajes + ARS 1.200 de Recompensa = ARS 83.000; el resumen indica ARS 83.500. Diferencia: ARS 500.
+- **10/11 pendiente:** ARS 65.600 en viajes; existe aparte un registro de ARS 1.100 etiquetado Reembolso de DiDi, excluido de ingresos. El resumen indica ARS 68.900. Diferencia: ARS 3.300.
+- **24/11 pendiente:** el resumen indica ARS 52.200, pero el ledger no contiene viajes ni recompensas de esa fecha. Las capturas A22 disponibles no contienen tarjetas fechadas el 24/11.
+- **11/11 y 13/11:** los viajes sí coinciden con el resumen diario; las recompensas de ARS 900 y ARS 1.100 son reembolsos y no se computan como ingresos.
+
+El total de los 30 días suministrado suma ARS 2.129.366; el ingreso observado (viajes + recompensas no clasificadas como reembolso) suma ARS 2.073.366. Diferencia pendiente: **ARS 56.000** (ARS 500 + ARS 3.300 + ARS 52.200). No se crearon viajes agregados para cubrir diferencias sin fecha/hora/tarjeta individual.
+
+### 14 viajes A22 adicionales incorporados el 23/11/2026
+
+Una segunda captura A22 de 8 frames contenía 18 tarjetas del 23/11 por ARS 70.800. Cuatro ya existían en el ledger/primer barrido (20:30 ARS 4.000; 20:17 ARS 2.600; 20:05 ARS 3.300; 19:49 ARS 3.500), por ARS 13.400. Las otras 14 fueron nuevas por ARS 57.400, con confianza OCR de 0,976 a 1,000.
+
+| Origen | Viajes | Importe |
+|---|---:|---:|
+| Primer barrido ya cargado | 14 | ARS 43.100 |
+| Segundo barrido: repetidos | 4 | ARS 13.400 |
+| Segundo barrido: nuevos | 14 | ARS 57.400 |
+| **Unión sin duplicados** | **28** | **ARS 100.500** |
+
+Las 14 nuevas filas conservan fecha, hora, importe y tipo de servicio (Express / Pone Tu Precio). km=null y km_source=unknown; min=0 es solo un placeholder de esquema, no duración observada. No se enviaron datos de pasajeros ni ubicación.
+
+### Preview, commit, reconciliación y respaldos
+
+- Workflow de GitHub Actions: run 46665632401, One-time Nov 23 remaining trips ingest.
+- Preview: HTTP 200; 14 inserciones previstas, 0 actualizaciones, 0 duplicados y 0 ambiguos; no escribió KV.
+- Commit: HTTP 201; 14 insertadas, 0 actualizadas, 0 duplicadas y 0 ambiguas.
+- POST: viajes 495 → **509**; bruto de viajes ARS 1.909.766 → **ARS 1.967.166**.
+- 23/11: 14 viajes / ARS 43.100 → **28 viajes / ARS 100.500** (+14 / +ARS 57.400).
+- Las 495 filas PRE siguen idénticas por ID/contenido. Recompensas, combustible, sesiones y retiros son idénticos al PRE. Las cinco colecciones informan truncated=false.
+- Backup PRE externo: ledger-pre.json; SHA-256 fa063123c5cb7ee97d9857ade52d66bcdb2cd04c5a2c54304dbebb86324c4d50.
+- Backup POST externo: ledger-post.json; SHA-256 1e088dd9b049f7d3ff93f1f6785ebe993cb4dbe93182164c69bf18e41936e856.
+- Recibo PREVIEW SHA-256: 4700a552853ebdaf03df796e371f8c8a87c4ca148cab705aba2ac3372998baf8. Recibo COMMIT SHA-256: 432691e7aaf31ed409f0e3f38a581d0029dcd4e8d675b33bdc1f7eb6c05999df.
+- Payload SHA-256: 9d127d6703a65dea1539e8bc9a6bd177ea2955ff004c69a0dbd23172cae93a42.
+- Los cinco archivos y SHA256-MANIFEST.json se guardaron fuera del repositorio en C:\Users\Simon\Documents\didi-dash-backups\a22-nov23-additional-14.
+
+**Privacidad y seguridad:** el workflow leyó INGEST_TOKEN desde GitHub Actions; la credencial local vencida no se rotó ni se imprimió. El workflow y script de uso único fueron retirados del repositorio inmediatamente después de esta operación; los respaldos PRE/POST y recibos permanecen fuera del repositorio.
+
+---
+
+
+## Histórico — snapshot anterior verificado el 2026-12-01 13:25 UTC
 
 **Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export independiente posterior al commit: 2026-12-01T13:25:36.151Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
 
