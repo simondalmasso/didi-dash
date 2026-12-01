@@ -23,6 +23,9 @@ test("driver profile facts appear in a compact, accessible header summary", () =
   }
   assert.match(html, /\.driver-profile\s*\{[^}]*display:\s*flex/s);
   assert.match(html, /@media\(max-width:760px\)[\s\S]*?\.driver-profile/);
+  assert.match(html, /@media\(max-width:390px\)[\s\S]*?\.header-main\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(html, /@media\(max-width:390px\)[\s\S]*?\.header-main>\.row\s*\{[^}]*width:\s*100%[^}]*max-width:\s*none/s);
+  assert.match(html, /@media\(max-width:390px\)[\s\S]*?\.header-main>\.row #connection\s*\{[^}]*flex:\s*0 0 100%[^}]*max-width:\s*100%[^}]*white-space:\s*normal/s);
 });
 
 test("visible vehicle copy no longer brands the dashboard as Etios", () => {
