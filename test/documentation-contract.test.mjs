@@ -58,7 +58,13 @@ test("data-fina documentation preserves the historical sample and records the cu
   assert.match(status, /17 reconciled detail screens/);
   assert.match(status, /ARS 100,000/);
   assert.match(status, /ARS 700,900/);
-  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-01 14:20 UTC/);
+  assert.match(status, /Snapshot vigente — producción verificada el 2026-12-02 07:16 UTC/);
+  assert.match(status, /Histórico — snapshot verificado el 2026-12-01 14:20 UTC/);
+  assert.match(status, /Viajes \| \*\*513\*\*/);
+  assert.match(status, /ARS 1\.983\.866/);
+  assert.match(status, /ARS 1\.593\.165,94/);
+  assert.match(status, /13 viajes \/ ARS 52\.300/);
+  assert.match(status, /ARS 2\.090\.066/);
   assert.match(status, /Viajes \| \*\*509\*\*/);
   assert.match(status, /ARS 1\.967\.166/);
   assert.match(status, /15 \/ ARS 500\.000,06/);

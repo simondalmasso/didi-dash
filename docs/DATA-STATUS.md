@@ -1,6 +1,50 @@
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-12-01 14:20 UTC
+## Snapshot vigente — producción verificada el 2026-12-02 07:16 UTC
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export fresco: 2026-12-02T07:16:35.067Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Valor POST |
+|---|---:|
+| Viajes | **513** |
+| Bruto de viajes | **ARS 1.983.866** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **15 / ARS 500.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+La caja tras combustible registrado, incluyendo recompensas, es **ARS 1.593.165,94**. Es efectivo registrado después de cargas de combustible, no utilidad ni beneficio neto operativo.
+
+### Cuatro viajes nocturnos del 01/12 incorporados el 2026-12-02
+
+La corrida delegada de ingesta reportó cuatro tarjetas del historial de DiDi del 01/12 por ARS 16.700, dentro del flujo del ADR-2026-11-21. Confirm HTTP 201: 4 insertados, 0 actualizaciones, 0 duplicados y 0 ambiguos.
+
+| Fecha | Hora | Plataforma | Importe |
+|---|---:|---|---:|
+| 2026-12-01 | 22:35 | DiDi Express | ARS 3.500 |
+| 2026-12-01 | 22:53 | DiDi Express | ARS 5.000 |
+| 2026-12-01 | 23:09 | DiDi Express | ARS 5.000 |
+| 2026-12-01 | 23:33 | DiDi Express | ARS 3.200 |
+| **Total** | | **4 viajes** | **ARS 16.700** |
+
+Las cuatro filas se almacenaron con source=didi_history y modalidad observada Express (modality=Express; service_type queda null hasta evidencia de detalle). km=null, km_source=unknown; min=0 es solo el placeholder de esquema, no una duración observada. No se enviaron datos de pasajeros ni ubicación.
+
+### Verificación independiente posterior
+
+- Export POST: 513 viajes / ARS 1.983.866; recompensas 7 / ARS 109.300; combustible 15 / ARS 500.000,06; 0 sesiones; 0 retiros; truncated=false en las cinco colecciones.
+- Los 509 viajes de la captura PRE (2026-12-02T06:13:32.845Z) se compararon registro por registro: idénticos por ID/contenido, 0 desaparecidos, 0 modificados y 0 duplicados exactos. Recompensas y combustible idénticos al PRE.
+- 01/12 completo: 13 viajes / ARS 52.300 (9 de madrugada ya registrados por ARS 35.600 + 4 nocturnos nuevos por ARS 16.700).
+- La única misma fecha+hora con importes distintos sigue siendo el par A22 del 25/11 21:43 (ARS 3.400 / ARS 2.700), documentado en el histórico.
+- Récord horario sin cambios: 21:00-21:59 con ARS 306.800 / 81 viajes. Mejor día sin cambios: 28/11 con ARS 165.100.
+- Conciliación 02/11–01/12: 27 de 30 días siguen coincidiendo y la brecha de evidencia permanece en ARS 56.000 (07/11 ARS 500; 10/11 ARS 3.300; 24/11 ARS 52.200). El listado del usuario registró el 01/12 parcial de la madrugada (ARS 35.600, coincidente); con los cuatro viajes nocturnos el día cerró en ARS 52.300 y el ingreso observado del período sube a ARS 2.090.066. La diferencia restante contra el listado original (ARS 39.300) corresponde a los ARS 16.700 del 01/12 posteriores a la confección de la lista; el cierre exacto del 01/12 queda pendiente del resumen final de la app.
+- Respaldo POST externo informado por el operador: C:\Users\Simon\Documents\didi-dash-backups\a22-20261202-ingest-post\ledger-20261202-071116.json (513 viajes, 7 recompensas, 15 combustibles).
+
+**Privacidad y alcance:** la ingesta siguió el flujo autenticado delegado con fecha, hora, importe y modalidad por tarjeta; sin datos de pasajeros ni ubicación. No se modificó el código del Worker ni se crearon viajes para cubrir diferencias sin evidencia individual.
+
+---
+
+
+## Histórico — snapshot verificado el 2026-12-01 14:20 UTC
 
 **Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export POST independiente: 2026-12-01T14:20:26.807Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
 
@@ -243,7 +287,7 @@ Detalle selectivo observado: viaje del 20/11 a las 17:29, ARS 38.300 finales, Di
 ## Compras YPF informadas por el usuario — pendientes de Preview
 
 | Fecha | Hora | Importe | Estado |
-|---|---|---:|---|
+|---|---:|---:|---|
 | 2026-11-20 | 17:48 | ARS 40.000 | Preparada para importar; YPF Súper |
 | 2026-11-19 | 20:49 | ARS 30.000 | Preparada para importar; YPF Súper |
 | 2026-11-17 | 22:34 | **INDET** | No importada: el importe fue escrito `$30.0000`; requiere confirmar ARS 30.000 o ARS 300.000 |
@@ -597,30 +641,7 @@ Regla permanente: las operaciones Git se realizan únicamente desde la sesión D
 
 ### Alta de la automatización sxc_DAILY4
 
-El 2026-11-22 se creó una tarea diaria nueva en este hilo: **Didi Daily Ingest — sxc_DAILY4**, con primer objetivo 2026-11-23 a las 08:00 (America/Argentina/Cordoba), recurrencia flexible. La tarea contiene el watermark persistente, el baseline post-Confirm 342/7/11/0/0, los gates de Preview/Confirm, el split de kilometraje y la regla de detenerse si la PC/A22 o el entorno remoto no están accesibles. El entorno se conserva como heredado y no tiene un vínculo explícito al equipo; por ello la primera corrida debe demostrar acceso real antes de que la rutina se considere autónoma. El horario es objetivo flexible, no garantía de minuto exacto.
-
-## Control cruzado de importes diarios aportados por el usuario — 2026-12-01
-
-**Fuente de comparación:** lista diaria que el usuario aportó en esta conversación (02/11/2026–01/12/2026), contrastada contra un \`GET /api/export\` fresco del Worker público a las **2026-12-01T10:10:20.383Z**. \`GET /api/health\`: \`ok=true\`, \`storage=kv\`. Colecciones completas: 493 viajes, 7 recompensas, 15 compras de combustible, 0 sesiones, 0 retiros; todas las banderas \`truncated=false\`.
-
-El listado del usuario suma **ARS 2.129.366**. El ledger suma **ARS 1.903.666** en viajes y **ARS 109.300** en recompensas, total combinado **ARS 2.012.966**. La diferencia neta del período es **ARS 116.400** a favor del listado del usuario. **23 de 30 importes diarios coinciden exactamente** al comparar los importes de usuario con viajes + recompensas del ledger.
-
-| Fecha | Listado del usuario | Viajes | Recompensas | Ledger combinado | Diferencia usuario − ledger |
-|---|---:|---:|---:|---:|---:|
-| 2026-11-07 | 83.500 | 81.800 | 1.200 | 83.000 | **+500** |
-| 2026-11-10 | 68.900 | 65.600 | 1.100 | 66.700 | **+2.200** |
-| 2026-11-11 | 84.100 | 84.100 | 900 | 85.000 | **−900** |
-| 2026-11-13 | 96.800 | 96.800 | 1.100 | 97.900 | **−1.100** |
-| 2026-11-23 | 100.500 | 43.100 | 0 | 43.100 | **+57.400** |
-| 2026-11-24 | 52.200 | 0 | 0 | 0 | **+52.200** |
-| 2026-11-25 | 74.100 | 68.000 | 0 | 68.000 | **+6.100** |
-
-Las recompensas del 10/11 (**ARS 1.100**), 11/11 (**ARS 900**) y 13/11 (**ARS 1.100**) están etiquetadas en el ledger como **\`Reembolso de DiDi\`**, no como viajes ni como las recompensas de ARS 35.000 de los días 03, 06 y 12/11. En 11/11 y 13/11 el importe del usuario coincide exactamente con el bruto de viajes sin sumar esos reembolsos; por eso se muestran separados en la conciliación, sin reclasificarlos.
-
-**Pendiente de evidencia:** los días 23–25/11 concentran ARS 115.700 de diferencia bruta frente al listado: el 23/11 hay 14 viajes registrados por ARS 43.100, el 24/11 no hay viajes ni recompensas en el export, y el 25/11 hay ARS 68.000 en viajes. También quedan diferencias de ARS 500 el 07/11 y ARS 2.200 el 10/11. El total neto de diferencias, incluidos los reembolsos de 10, 11 y 13/11, es ARS 116.400.
-
-**Integridad:** no se importaron montos diarios agregados ni se fabricaron viajes. Una lista por día no contiene los identificadores, horarios y evidencia individual suficientes para crear los viajes ausentes de forma segura. El ledger de producción se mantuvo sin cambios; este control registra exclusivamente la comparación y sus diferencias. El export completo se respaldó fuera del repositorio en \`C:\\Users\\Simon\\Documents\\didi-dash-backups\\ledger-live-check-20261201-071022.json\`.
-
+El 2026-11-22 se creó una tarea diaria nueva en este hilo: **Didi Daily Ingest — sxc_DAILY4**, con primer objetivo 2026-11-23 a las 08:00 (America/Argentina/Cordoba), recurrencia flexible. La tarea contiene el watermark persistido, el baseline post-Confirm 342/7/11/0/0, los gates de Preview/Confirm, el split de kilometraje y la regla de detenerse si la PC/A22 o el entorno remoto no están accesibles. El entorno se conserva como heredado y no tiene un vínculo explícito al equipo; por ello la primera corrida debe demostrar acceso real antes de que la rutina se considere autónoma. El horario es objetivo flexible, no garantía de minuto exacto.
 
 ## Control cruzado de importes diarios aportados por el usuario — 2026-12-01
 
@@ -640,6 +661,6 @@ El listado del usuario suma **ARS 2.129.366**. El ledger suma **ARS 1.903.666** 
 
 Las recompensas del 10/11 (ARS 1.100), 11/11 (ARS 900) y 13/11 (ARS 1.100) están etiquetadas en el ledger como “Reembolso de DiDi”, no como viajes ni las recompensas de ARS 35.000 de los días 03, 06 y 12/11. En 11/11 y 13/11 el importe del usuario coincide exactamente con el bruto de viajes sin sumar esos reembolsos; por eso se muestran separados en la conciliación, sin reclasificarlos.
 
-**Pendiente de evidencia:** los días 23‍25/11 concentran ARS 115.700 de diferencia bruta frente al listado: el 23/11 hay 14 viajes registrados por ARS 43.100, el 24/11 no hay viajes ni recompensas en el export, y el 25/11 hay ARS 68.000 en viajes. También quedan diferencias de ARS 500 el 07/11 y ARS 2.200 el 10/11. El total neto de diferencias, incluidos los reembolsos de 10, 11 y 13/11, es ARS 116.400.
+**Pendiente de evidencia:** los días 23–25/11 concentran ARS 115.700 de diferencia bruta frente al listado: el 23/11 hay 14 viajes registrados por ARS 43.100, el 24/11 no hay viajes ni recompensas en el export, y el 25/11 hay ARS 68.000 en viajes. También quedan diferencias de ARS 500 el 07/11 y ARS 2.200 el 10/11. El total neto de diferencias, incluidos los reembolsos de 10, 11 y 13/11, es ARS 116.400.
 
 **Integridad:** no se importaron montos diarios agregados ni se fabricaron viajes. Una lista por día no contiene los identificadores, horarios y evidencia individual suficientes para crear los viajes ausentes de forma segura. El ledger de producción se mantuvo sin cambios; este control registra exclusivamente la comparación y sus diferencias. El export completo se respaldó fuera del repositorio en C:\Users\Simon\Documents\didi-dash-backups\ledger-live-check-20261201-071022.json.
