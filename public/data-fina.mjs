@@ -30,6 +30,96 @@ const PRIME_TIME_BANDS = [
 ];
 const MIN_OPERATIONAL_TRIPS = 5;
 const MIN_OPERATIONAL_COVERAGE_PERCENT = 90;
+const HELIO_RECOMMENDATION_MIN_TRIPS = 5;
+const HELIO_RECOMMENDATION_MIN_ACTIVE_DATES = 3;
+
+function validCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+}
+
+function shiftCalendarDate(date, days) {
+  const value = new Date(date + "T00:00:00.000Z");
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function buildHelioWorkRecommendations(rows, from, to) {
+  const validDates = rows.map((row) => row?.date).filter(validCalendarDate).sort();
+  const end = validCalendarDate(to) ? to : validDates.at(-1) ?? null;
+  const start = validCalendarDate(from) ? from : end ? shiftCalendarDate(end, -30) : null;
+  if (!start || !end || start > end) {
+    return {
+      status: "insufficient", from: start, to: end, calendarDays: 0,
+      weekdays: [], timeBands: [], bestWeekdays: [], bestTimeBands: [],
+      rewardGrossExcluded: true,
+      method: "Bruto de viajes por día calendario; no mide demanda, conexión ni ganancia neta."
+    };
+  }
+
+  const calendar = [];
+  for (let date = start; date <= end && calendar.length < 3660; date = shiftCalendarDate(date, 1)) {
+    calendar.push(date);
+  }
+  const calendarDays = calendar.length;
+  const weekdayOccurrenceCounts = Array(7).fill(0);
+  for (const date of calendar) {
+    weekdayOccurrenceCounts[new Date(date + "T12:00:00.000Z").getUTCDay()] += 1;
+  }
+  const selected = rows.filter((row) => validCalendarDate(row?.date) &&
+    row.date >= start && row.date <= end);
+  const weekdays = WEEKDAY_LABELS.map((label, day) => {
+    const matching = selected.filter((row) =>
+      new Date(row.date + "T12:00:00.000Z").getUTCDay() === day);
+    const gross = matching.reduce((sum, row) => sum + (validAmount(row.amount) ?? 0), 0);
+    const activeDates = new Set(matching.map((row) => row.date)).size;
+    const calendarOccurrences = weekdayOccurrenceCounts[day];
+    const ranked = calendarOccurrences >= 3 &&
+      matching.length >= HELIO_RECOMMENDATION_MIN_TRIPS &&
+      activeDates >= 2;
+    const reason = calendarOccurrences < 3 ? "menos de 3 fechas calendario"
+      : matching.length < HELIO_RECOMMENDATION_MIN_TRIPS ? "muestra menor a 5 viajes"
+      : activeDates < 2 ? "actividad concentrada en una fecha" : null;
+    return {
+      day, label, gross, tripCount: matching.length, activeDates,
+      calendarOccurrences,
+      grossPerCalendarDate: calendarOccurrences ? gross / calendarOccurrences : null,
+      ranked, reason
+    };
+  });
+  const timeBands = TIME_BANDS.map((band) => {
+    const matching = selected.filter((row) => {
+      const hour = tripStartHour(row);
+      return hour != null && hour >= band.startHour && hour < band.endHour;
+    });
+    const gross = matching.reduce((sum, row) => sum + (validAmount(row.amount) ?? 0), 0);
+    const activeDates = new Set(matching.map((row) => row.date)).size;
+    const ranked = matching.length >= HELIO_RECOMMENDATION_MIN_TRIPS &&
+      activeDates >= HELIO_RECOMMENDATION_MIN_ACTIVE_DATES;
+    const reason = matching.length < HELIO_RECOMMENDATION_MIN_TRIPS
+      ? "muestra menor a 5 viajes"
+      : activeDates < HELIO_RECOMMENDATION_MIN_ACTIVE_DATES
+        ? "menos de 3 fechas con actividad" : null;
+    return {
+      ...band, gross, tripCount: matching.length, activeDates,
+      grossPerCalendarDate: calendarDays ? gross / calendarDays : null,
+      ranked, reason
+    };
+  });
+  const bestWeekdays = weekdays.filter((row) => row.ranked).slice()
+    .sort((a, b) => b.grossPerCalendarDate - a.grossPerCalendarDate);
+  const bestTimeBands = timeBands.filter((row) => row.ranked).slice()
+    .sort((a, b) => b.grossPerCalendarDate - a.grossPerCalendarDate);
+  return {
+    status: bestWeekdays.length && bestTimeBands.length ? "ranked" : "insufficient",
+    from: calendar[0], to: calendar.at(-1), calendarDays,
+    weekdays, timeBands, bestWeekdays: bestWeekdays.slice(0, 3),
+    bestTimeBands: bestTimeBands.slice(0, 3),
+    rewardGrossExcluded: true,
+    method: "Bruto de viajes dividido por días calendario del período, incluidos los días sin viajes. Recompensas y reembolsos quedan fuera."
+  };
+}
 
 function tripStartHour(trip) {
   const match = /^(?:([01]\d|2[0-3])):[0-5]\d$/.exec(String(trip?.start ?? ""));
@@ -427,7 +517,10 @@ export function buildDataFina({
         disclaimer: "Se necesitan al menos dos categorías elegibles para recomendar una."
       };
 
+  const helioWorkRecommendations = buildHelioWorkRecommendations(selectedTrips, from, to);
+
   return {
+    helioWorkRecommendations,
     tripCount: selectedTrips.length,
     gross: tripGross,
     rewardGross,

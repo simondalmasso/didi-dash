@@ -552,3 +552,48 @@ test("global cash reconciles all 15 live fuel receipts including fractional cent
   assert.equal(result.undatedFuelSpend, 90000);
   assert.ok(Math.abs(result.cashNet - 1512965.94) < 0.000001);
 });
+
+
+test("Helio work recommendations rank gross per calendar date with zero-trip dates included", () => {
+  const trips = [
+    { date: "2026-11-07", start: "20:10", amount: 12000 },
+    { date: "2026-11-14", start: "20:20", amount: 18000 },
+    { date: "2026-11-21", start: "20:30", amount: 30000 },
+    { date: "2026-11-28", start: "20:40", amount: 40000 },
+    { date: "2026-11-07", start: "20:50", amount: 12000 },
+    { date: "2026-11-06", start: "18:10", amount: 10000 },
+    { date: "2026-11-13", start: "18:20", amount: 15000 },
+    { date: "2026-11-20", start: "18:30", amount: 25000 },
+    { date: "2026-11-27", start: "18:40", amount: 35000 }
+  ];
+  const result = buildDataFina({ trips, rewards: [{ date: "2026-11-28", amount: 50000 }], fuel: [] });
+  const recommendation = result.helioWorkRecommendations;
+  assert.equal(recommendation.status, "ranked");
+  assert.equal(recommendation.from, "2026-10-29");
+  assert.equal(recommendation.to, "2026-11-28");
+  assert.equal(recommendation.calendarDays, 31);
+  const saturday = recommendation.weekdays.find((row) => row.day === 6);
+  assert.equal(saturday.calendarOccurrences, 5);
+  assert.equal(saturday.activeDates, 4);
+  assert.equal(saturday.gross, 112000);
+  assert.equal(saturday.grossPerCalendarDate, 22400);
+  const band20 = recommendation.timeBands.find((row) => row.key === "evening-2");
+  assert.equal(band20.tripCount, 5);
+  assert.equal(band20.activeDates, 4);
+  assert.equal(band20.gross, 112000);
+  assert.equal(band20.grossPerCalendarDate, 112000 / 31);
+  assert.equal(recommendation.rewardGrossExcluded, true);
+  assert.match(recommendation.method, /calendario/);
+});
+
+test("Helio work recommendations refuse thin samples and expose the actual date window", () => {
+  const result = buildDataFina({
+    trips: [{ date: "2026-11-28", start: "08:00", amount: 90000 }],
+    rewards: [], fuel: []
+  });
+  const recommendation = result.helioWorkRecommendations;
+  assert.equal(recommendation.status, "insufficient");
+  assert.equal(recommendation.weekdays.find((row) => row.day === 6).ranked, false);
+  assert.equal(recommendation.timeBands.find((row) => row.key === "morning").ranked, false);
+  assert.equal(recommendation.timeBands.find((row) => row.key === "morning").reason, "muestra menor a 5 viajes");
+});

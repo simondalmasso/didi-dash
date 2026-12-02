@@ -126,6 +126,48 @@ export function buildHelioViewModel(result = {}, financial = {}) {
       ranked: row.ranked === true,
       reason: typeof row.reason === "string" ? row.reason : null
     })) : [],
+    workRecommendations: result.helioWorkRecommendations && typeof result.helioWorkRecommendations === "object"
+      ? {
+          status: result.helioWorkRecommendations.status === "ranked" ? "ranked" : "insufficient",
+          from: typeof result.helioWorkRecommendations.from === "string" ? result.helioWorkRecommendations.from : null,
+          to: typeof result.helioWorkRecommendations.to === "string" ? result.helioWorkRecommendations.to : null,
+          calendarDays: Math.max(0, valueOf(result.helioWorkRecommendations.calendarDays)),
+          method: typeof result.helioWorkRecommendations.method === "string" ? result.helioWorkRecommendations.method : "",
+          weekdays: Array.isArray(result.helioWorkRecommendations.bestWeekdays)
+            ? result.helioWorkRecommendations.bestWeekdays.map((row) => ({
+                label: typeof row.label === "string" ? row.label : "",
+                gross: Math.max(0, valueOf(row.gross)),
+                grossPerCalendarDate: nullable(row.grossPerCalendarDate),
+                tripCount: Math.max(0, valueOf(row.tripCount)),
+                activeDates: Math.max(0, valueOf(row.activeDates)),
+                calendarOccurrences: Math.max(0, valueOf(row.calendarOccurrences))
+              }))
+            : [],
+          timeBands: Array.isArray(result.helioWorkRecommendations.bestTimeBands)
+            ? result.helioWorkRecommendations.bestTimeBands.map((row) => ({
+                label: typeof row.label === "string" ? row.label : "",
+                key: typeof row.key === "string" ? row.key : "",
+                gross: Math.max(0, valueOf(row.gross)),
+                grossPerCalendarDate: nullable(row.grossPerCalendarDate),
+                tripCount: Math.max(0, valueOf(row.tripCount)),
+                activeDates: Math.max(0, valueOf(row.activeDates))
+              }))
+            : [],
+          secondaryDawn: Array.isArray(result.helioWorkRecommendations.timeBands)
+            ? (() => {
+                const row = result.helioWorkRecommendations.timeBands.find((item) => item.key === "dawn" && item.ranked &&
+                  !result.helioWorkRecommendations.bestTimeBands.some((best) => best.key === "dawn"));
+                return row ? { label: row.label, grossPerCalendarDate: nullable(row.grossPerCalendarDate),
+                  tripCount: Math.max(0, valueOf(row.tripCount)), activeDates: Math.max(0, valueOf(row.activeDates)) } : null;
+              })()
+            : null,
+          insufficientBands: Array.isArray(result.helioWorkRecommendations.timeBands)
+            ? result.helioWorkRecommendations.timeBands.filter((row) => !row.ranked)
+                .map((row) => ({ label: row.label, reason: row.reason, tripCount: Math.max(0, valueOf(row.tripCount)),
+                  activeDates: Math.max(0, valueOf(row.activeDates)) }))
+            : []
+        }
+      : null,
     timeBands: Array.isArray(result.timeBands) ? result.timeBands.map((row) => ({
       key: typeof row.key === "string" ? row.key : "",
       label: typeof row.label === "string" ? row.label : "Franja sin etiqueta",
@@ -206,6 +248,24 @@ function operationalRows(rows, kind) {
   }).join("");
 }
 
+function recommendationRows(rows, kind) {
+  if (!rows.length) {
+    return '<p class="helio-insight-empty">Sin muestra suficiente para recomendar.</p>';
+  }
+  return rows.map((row, index) => {
+    const sample = kind === "weekday"
+      ? row.activeDates + "/" + row.calendarOccurrences + " fechas del día con viajes"
+      : row.tripCount + " viajes · " + row.activeDates + " fechas activas";
+    return '<div class="helio-insight-row helio-recommendation-row">'
+      + '<div class="helio-insight-main"><strong><span class="helio-recommendation-rank">'
+      + (index + 1) + '</span>' + safe(row.label) + '</strong>'
+      + '<small>' + safe(sample) + '</small></div>'
+      + '<div class="helio-insight-metrics"><strong>'
+      + safe(row.grossPerCalendarDate == null ? "—" : money.format(row.grossPerCalendarDate))
+      + '</strong><small>bruto por fecha calendario</small></div></div>';
+  }).join("");
+}
+
 function markup(model) {
   const lastDay = model.days[model.days.length - 1];
   const peakLabel = model.bestHour == null ? "Sin hora pico" :
@@ -243,6 +303,21 @@ function markup(model) {
     '<li>' + String(row.hour).padStart(2, "0") + ':00 · ' +
     safe(money.format(row.gross)) + ' · ' + safe(row.trips) + ' viajes</li>'
   ).join("");
+  const recommendation = model.workRecommendations;
+  const recommendationWindow = recommendation?.from && recommendation?.to
+    ? recommendation.from + " → " + recommendation.to + " · " + recommendation.calendarDays + " días calendario"
+    : "Sin ventana temporal válida";
+  const secondaryDawn = recommendation?.secondaryDawn
+    ? '<p class="helio-insight-foot">Alternativa observada: ' + safe(recommendation.secondaryDawn.label)
+      + ' · ' + safe(money.format(recommendation.secondaryDawn.grossPerCalendarDate))
+      + ' bruto/fecha · ' + recommendation.secondaryDawn.tripCount + ' viajes en '
+      + recommendation.secondaryDawn.activeDates + ' fechas activas.</p>'
+    : "";
+  const insufficientRecommendationText = recommendation?.insufficientBands?.length
+    ? '<p class="helio-insight-foot">Sin ranking: ' + recommendation.insufficientBands.map((row) =>
+        safe(row.label) + " (" + safe(row.reason || "muestra insuficiente") + ")"
+      ).join(" · ") + '.</p>'
+    : "";
 
   return ''
     + '<div class="helio-grid">'
@@ -351,7 +426,24 @@ function markup(model) {
     + '<p>Falta asignar con precisión los costos del vehículo y las horas de trabajo a cada fecha. El bruto del día no demuestra ganancia ni pérdida.</p>'
     + '<p>El indicador $/hora es bruto por hora con pasajero, no por hora conectada ni por turno completo. No incluye recogidas sin pasajero, esperas ni recorridos vacíos.</p>'
     + '</article>'
-    + '</div></section>';
+    + '</div></section>'
+    + '<section class="helio-insights helio-work-recommendations" aria-labelledby="helio-work-recommendations-title">'
+    + '<div class="helio-insights-head"><div><h3 id="helio-work-recommendations-title">Cuándo conviene salir</h3>'
+    + '<p>Helio · ventana ' + safe(recommendationWindow) + ' · solo bruto de viajes, sin recompensas ni reembolsos.</p></div></div>'
+    + '<div class="helio-insights-grid">'
+    + '<article class="helio-insight-panel"><h4>Días con mejor bruto por fecha</h4>'
+    + '<p>Promedio sobre todas las apariciones del día en el calendario; los días sin viajes cuentan como ARS 0.</p>'
+    + recommendationRows(recommendation?.weekdays ?? [], "weekday")
+    + '</article>'
+    + '<article class="helio-insight-panel"><h4>Franjas horarias con mayor bruto diario</h4>'
+    + '<p>Bruto de cada franja dividido por todos los días de la ventana. No representa $/hora conectada ni demanda garantizada.</p>'
+    + recommendationRows(recommendation?.timeBands ?? [], "time")
+    + secondaryDawn
+    + insufficientRecommendationText
+    + '</article>'
+    + '</div>'
+    + '<p class="helio-insight-foot">Criterio de ranking: mínimo 5 viajes por grupo; día de semana con al menos 2 fechas activas y 3 apariciones calendario; franja horaria con actividad en 3 fechas distintas. Es una guía histórica, no una predicción ni una promesa de rentabilidad.</p>'
+    + '</section>';
 }
 
 function canvasSize(canvas) {

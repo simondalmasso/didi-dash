@@ -156,3 +156,38 @@ test("Helio global coverage exposes the observed denominator and flip controls m
   assert.equal(model.durationCoveragePercent, 60);
   assert.match(css, /min-block-size:44px;min-inline-size:44px/);
 });
+
+
+test("Helio view model exposes calendar-based recommendations and keeps the secondary dawn signal", async () => {
+  const { buildHelioViewModel } = await import(helioModuleUrl);
+  const model = buildHelioViewModel({
+    tripCount: 8,
+    gross: 200000,
+    helioWorkRecommendations: {
+      status: "ranked", from: "2026-11-02", to: "2026-12-02", calendarDays: 31,
+      method: "Gross por fecha calendario",
+      bestWeekdays: [{ label: "Sábado", gross: 464400, grossPerCalendarDate: 116100,
+        tripCount: 99, activeDates: 4, calendarOccurrences: 4 }],
+      bestTimeBands: [{ label: "20–22", key: "evening-2", gross: 555800,
+        grossPerCalendarDate: 17929, tripCount: 144, activeDates: 21 }],
+      timeBands: [{ label: "00–06", key: "dawn", ranked: true, grossPerCalendarDate: 9820,
+        tripCount: 64, activeDates: 9 }, { label: "06–12", key: "morning", ranked: false,
+        reason: "menos de 3 fechas con actividad", tripCount: 12, activeDates: 1 }]
+    }
+  }, {});
+  assert.equal(model.workRecommendations.status, "ranked");
+  assert.equal(model.workRecommendations.calendarDays, 31);
+  assert.equal(model.workRecommendations.weekdays[0].calendarOccurrences, 4);
+  assert.equal(model.workRecommendations.secondaryDawn.label, "00–06");
+  assert.equal(model.workRecommendations.insufficientBands[0].reason, "menos de 3 fechas con actividad");
+});
+
+test("Helio renders the approved work-time panel with calendar denominator and limits", () => {
+  const module = readFileSync(helioModuleUrl, "utf8");
+  assert.match(module, /Cuándo conviene salir/);
+  assert.match(module, /días sin viajes cuentan como ARS 0/);
+  assert.match(module, /bruto por fecha calendario/);
+  assert.match(module, /No representa \$\/hora conectada ni demanda garantizada/);
+  assert.match(module, /Alternativa observada/);
+  assert.match(module, /muestra insuficiente/);
+});
