@@ -1,6 +1,55 @@
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-12-02 07:16 UTC
+## Snapshot vigente — producción verificada el 2026-12-05 09:06 UTC
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export: 2026-12-05T09:06:02.907Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Valor POST |
+|---|---:|
+| Viajes | **537** |
+| Bruto de viajes | **ARS 2.104.166** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **16 / ARS 530.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+La caja registrada tras combustible (viajes + recompensas − compras de combustible) es **ARS 1.683.465,94**. Es flujo de caja registrado, no utilidad ni beneficio neto operativo.
+
+### 16 viajes A22/TIRÓN incorporados el 2026-12-05
+
+La captura del A22 cubrió 63 frames enmascarados entre el 27/11 y el 03/12. El stitching clasificó 126 tarjetas: 109 duplicadas y 17 candidatas nuevas; 16 eran viajes DiDi Express verificados y se incorporaron por **ARS 78.200**. La candidata restante era un reembolso de DiDi por ARS 900, excluido de viajes/recompensas. Quedan 50 filas UI sin parsear en evidencia local, no importadas. El resumen de stitching informa cero tarjetas ambiguas o para revisar y cero descartadas en las 126 ya clasificadas.
+
+| Fecha | Viajes nuevos | Bruto nuevo | Total diario tras ingesta |
+|---|---:|---:|---:|
+| 2026-12-01 | 2 | ARS 10.300 | **15 / ARS 62.600** |
+| 2026-12-02 | 5 | ARS 27.800 | **13 / ARS 69.900** |
+| 2026-12-03 | 9 | ARS 40.100 | **9 / ARS 40.100** |
+| **Total nuevo** | **16** | **ARS 78.200** | |
+
+Los totales del 01/12 y 02/12 reconcilian con los resúmenes de la app suministrados (ARS 62.600 y ARS 69.900). El 03/12 la app muestra ARS 41.000, que incluye el reembolso de ARS 900; por eso el bruto de viajes importado permanece en ARS 40.100. No se contabilizó ese reembolso como viaje ni recompensa.
+
+Los 16 registros conservan km=null, km_source=unknown; min=0 es únicamente el placeholder de esquema y no una duración observada. No se enviaron nombres, teléfonos, direcciones, ubicaciones ni OCR crudo.
+
+### Compra de combustible incorporada
+
+Se agregó una compra declarada por el usuario: **2026-12-02 21:30, YPF Súper, ARS 30.000**. Litros, odómetro y precio por litro permanecen null; full_tank=0. El usuario informó pago presencial en estación, pero el esquema no tiene payment_method, por lo que ese dato no se persistió como campo. La compra descuenta caja y no se usa para medir consumo tanque-a-tanque.
+
+### Preview, commit y verificación PRE/POST
+
+- Preview autenticado: HTTP 200, dry_run=true; 16 viajes + 1 combustible insertables, 0 updates, 0 duplicados y 0 ambiguos.
+- Commit autenticado: HTTP 201, dry_run=false; 16 viajes y 1 combustible insertados; 0 updates, 0 duplicados y 0 ambiguos (17 altas en total).
+- Export POST: 537 viajes / ARS 2.104.166; recompensas 7 / ARS 109.300; combustible 16 / ARS 530.000,06; 0 sesiones; 0 retiros; las cinco colecciones completas.
+- Comparación registro por registro contra PRE: se preservaron sin cambios los 521 viajes, 7 recompensas y 15 combustibles existentes; 0 filas PRE desaparecidas y 0 modificadas. Las colecciones de sesiones y retiros permanecen sin cambios.
+- Backup PRE externo: C:\Users\Simon\Documents\didi-dash-backups\20261203-pre\ledger-pre.json; SHA-256 ac2e008cb4ea8a73f0f659e4a03ced8a7c9ce3880c61b3fa996cc42bc37690fe.
+- Backup POST externo: C:\Users\Simon\Documents\didi-dash-backups\20261205-post\ledger-post.json; SHA-256 f15bbe2a9a67fbc87c762fd5a9c4041f13b9935334d5b39c5cb651c3b91d38ec.
+- Reconciliación detallada y recibos PREVIEW/COMMIT: C:\Users\Simon\Documents\didi-dash-backups\20261205-post\ (reconciliation.json, preview.json, commit.json). Payload SHA-256 785944eb130cfea73af987fe64f5cfda9a0f5a7c3163ad981a660b7e9023ec67.
+- TIRON/Handoff sanitizado: C:\Users\Simon\Documents\didi-dash-backups\20261203-tiron\. No se guardó ni expuso el token de ingesta.
+
+**Privacidad y alcance:** la ingesta incluyó fecha, hora, importe, plataforma y procedencia; no incluyó datos identificatorios ni ubicación. Los 50 registros sin parsear y el reembolso de ARS 900 quedaron fuera. No se estimaron kilómetros, duración, litros, odómetro ni método de pago persistido.
+
+---
+
+## Histórico — snapshot verificado el 2026-12-02 07:16 UTC
 
 **Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export fresco: 2026-12-02T07:16:35.067Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
 
