@@ -792,3 +792,20 @@ Las recompensas del 10/11 (ARS 1.100), 11/11 (ARS 900) y 13/11 (ARS 1.100) está
 La exportación inmediatamente anterior a la ingesta (`2026-12-13T11:54:48.051Z`) contenía 537 viajes, 7 recompensas y 16 cargas de combustible: viajes ARS 2.104.166, recompensas ARS 109.300, combustible ARS 530.000,06. Tres registros antiguos de combustible por ARS 30.000 cada uno tienen fecha null; no se asumió que correspondan a estas compras fechadas.
 
 La ingesta se ejecuta mediante GitHub Actions con previsualización estricta: requiere exactamente cuatro inserciones, cero duplicados y cero ambigüedades antes de hacer commit. La verificación posterior requiere 20 registros de combustible y total ARS 655.000,06. Caja registrada esperada después de la ingesta: ARS 1.558.465,94 (viajes + recompensas − combustible). No se modifican viajes ni recompensas.
+
+
+## Compras de combustible adicionales — 2026-12-04 a 2026-12-11
+
+**Fuente:** importes y fechas informados explícitamente por el usuario el 2026-12-13. Hora, estación, litros y odómetro no informados; permanecen null. `full_tank=0` significa que no se informó una carga completa.
+
+| Fecha | Total ARS |
+|---|---:|
+| 2026-12-04 | 30.000 |
+| 2026-12-07 | 30.000 |
+| 2026-12-09 | 25.000 |
+| 2026-12-11 | 40.000 |
+| **Total adicional** | **125.000** |
+
+Export previo a la ingesta: `2026-12-13T11:54:48.051Z`; 537 viajes, 7 recompensas y 16 combustibles; viajes ARS 2.104.166, recompensas ARS 109.300 y combustible ARS 530.000,06. Tres registros históricos de combustible por ARS 30.000 cada uno tienen fecha null; no se asumió que correspondan a estas compras fechadas.
+
+La ingesta exige un dry-run con exactamente cuatro inserciones, cero duplicados y cero ambigüedades. La verificación posterior requiere 20 registros de combustible, total ARS 655.000,06 y caja registrada ARS 1.558.465,94. Viajes y recompensas permanecen sin cambios.
