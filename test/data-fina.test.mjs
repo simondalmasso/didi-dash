@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
+import { buildDailyEarnings, buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
 import { REPORTED_DAILY_EARNINGS } from "../public/didi-weekly-reports.mjs";
 
 const components = [
