@@ -393,14 +393,14 @@ header{flex-direction:column;align-items:stretch;gap:9px}
         <div class="note">Los costos fijos, gastos puntuales, turnos con odómetro y tickets de nafta se guardan en este navegador, no en el ledger público. El backup JSON incluye estos registros locales. No se sincronizan automáticamente entre PC y celular. Sin odómetro, la nafta se calcula solo sobre km reales con pasajero y se marca parcial.</div>
       </section>
       <div class="grid two" data-area="dashboard">
-        <section class="card"><h2>Actividad por día</h2><div id="period-label" class="note">Últimos 30 días</div><div id="daily-chart"><div class="empty">Cargando actividad…</div></div></section>
+        <section class="card"><h2>Actividad por día</h2><div id="period-label" class="note">Últimos 30 días</div><div id="daily-chart"><div class="empty">Cargando actividad…</div></div><div class="note">En fechas con captura semanal, el total diario de DiDi reemplaza los importes del ledger para evitar duplicarlos. En las demás fechas se muestran viajes + recompensas registradas. Los importes de capturas son agregados, no viajes individuales.</div></section>
         <section class="card"><h2>Ingresos por hora de inicio</h2><div class="note" style="margin:0 0 12px">Importes agrupados por la hora que figura en el historial.</div><div id="hour-chart"><div class="empty">Cargando…</div></div></section>
       </div>
       <div class="grid two summary-grid" data-area="dashboard">
         <section class="card">
           <div class="section-head"><h2>Detalle diario</h2><span id="daily-coverage" class="note">Importes y kilómetros</span></div>
           <div id="daily-summary" class="table-wrap"><div class="empty">Cargando resumen diario…</div></div>
-          <div class="note">Nafta y saldo diario son parciales cuando se calculan con km de pasajero; no incluyen los trayectos sin pasajero.</div>
+          <div class="note">Esta tabla desglosa solo viajes del ledger y sus kilómetros. Los totales de capturas semanales se muestran en Actividad por día; no se convierten en viajes ni kilómetros ficticios. Nafta y saldo diario son parciales cuando se calculan con km de pasajero; no incluyen los trayectos sin pasajero.</div>
         </section>
         <section class="card">
           <div class="section-head"><h2>Resumen mensual</h2><span class="note">Por mes calendario</span></div>
@@ -578,7 +578,7 @@ import { queryTripRows } from "/trip-table.mjs";
 import { buildImportPayload, parseImportJson, submitImportPayload } from "/importer.mjs";
 import { auditLedger } from "/audit.mjs";
 import { buildTripTimeline } from "/trip-analytics.mjs";
-import { buildDataFina, buildHistoricalRecords, deduplicateWorkSessions } from "/data-fina.mjs";
+import { buildDailyEarnings, buildDataFina, buildHistoricalRecords, deduplicateWorkSessions } from "/data-fina.mjs";
 import { renderHelioCards } from "/helio-cards.mjs";
 import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
 
@@ -1211,7 +1211,7 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
       priceHistory: localSettings.priceHistory
     });
     renderHeroSpark(trips);
-    renderDaily(trips);
+    renderDaily(trips, rewards, selected(REPORTED_DAILY_EARNINGS));
     renderDailySummary(periodSummary.daily);
     renderMonthlySummary(periodSummary.monthly);
     renderHours(trips);
@@ -1244,29 +1244,35 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
       '<defs><linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#30d158" stop-opacity=".28"/><stop offset="1" stop-color="#30d158" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + area + '" fill="url(#spark-fill)"/><path d="' + line + '" fill="none" stroke="#30d158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   }
-  function renderDaily(rows) {
-    const totals = {};
-    for (const row of rows) totals[row.date] = (totals[row.date] || 0) + asNumber(row.amount);
-    const points = Object.entries(totals).sort((a,b) => a[0].localeCompare(b[0])).slice(-14);
+  function renderDaily(rows, rewards = [], reportedDailyEarnings = []) {
+    const points = buildDailyEarnings({ trips: rows, rewards, reportedDailyEarnings }).slice(-14);
     if (!points.length) { $('daily-chart').innerHTML = '<div class="empty">Todavía no hay importes para este período.</div>'; return; }
     const width = 680, height = 230, left = 40, right = 18, top = 18, bottom = 34;
-    const values = points.map((point) => point[1]);
+    const values = points.map((point) => point.gross);
     const max = Math.max(...values, 1);
     const min = Math.min(...values, 0);
     const span = Math.max(max - min, 1);
     const plotW = width - left - right, plotH = height - top - bottom;
     const coords = points.map((point, index) => {
       const x = left + (points.length === 1 ? plotW / 2 : index * plotW / (points.length - 1));
-      const y = top + (max - point[1]) / span * plotH;
-      return { x, y, date: point[0], value: point[1] };
+      const y = top + (max - point.gross) / span * plotH;
+      return { x, y, date: point.date, value: point.gross, source: point.source };
     });
     const line = coords.map((point, index) => (index ? 'L' : 'M') + point.x.toFixed(1) + ' ' + point.y.toFixed(1)).join(' ');
     const area = line + ' L' + coords[coords.length - 1].x.toFixed(1) + ' ' + (height - bottom) + ' L' + coords[0].x.toFixed(1) + ' ' + (height - bottom) + ' Z';
     const grid = [0, .5, 1].map((part) => { const y = top + part * plotH; return '<line class="chart-grid" x1="' + left + '" y1="' + y + '" x2="' + (width-right) + '" y2="' + y + '"/>'; }).join('');
-    const dots = coords.map((point) => '<circle class="chart-dot" cx="' + point.x + '" cy="' + point.y + '" r="3.6"><title>' + escapeHtml(dateLabel(point.date)) + ': ' + escapeHtml(money.format(point.value)) + '</title></circle>').join('');
-    const labels = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((value, index, arr) => arr.indexOf(value) === index).map((index) => '<text class="chart-label" x="' + coords[index].x + '" y="' + (height-9) + '" text-anchor="middle">' + escapeHtml(new Date(points[index][0] + 'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short'})) + '</text>').join('');
-    $('daily-chart').innerHTML = '<svg class="chart-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Importes registrados por día"><defs><linearGradient id="daily-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c7f36a" stop-opacity=".27"/><stop offset="1" stop-color="#c7f36a" stop-opacity="0"/></linearGradient></defs>' + grid + '<path d="' + area + '" fill="url(#daily-fill)"/><path class="chart-line" d="' + line + '"/>' + dots + labels + '</svg>';
+    const dots = coords.map((point) => {
+      const sourceLabel = point.source === "didi_weekly_summary"
+        ? "Resumen semanal DiDi"
+        : "Ledger · viajes + recompensas";
+      return '<circle class="chart-dot" cx="' + point.x + '" cy="' + point.y + '" r="3.6"><title>' +
+        escapeHtml(dateLabel(point.date)) + ': ' + escapeHtml(money.format(point.value)) +
+        ' · ' + sourceLabel + '</title></circle>';
+    }).join('');
+    const labels = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((value, index, arr) => arr.indexOf(value) === index).map((index) => '<text class="chart-label" x="' + coords[index].x + '" y="' + (height-9) + '" text-anchor="middle">' + escapeHtml(new Date(points[index].date + 'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short'})) + '</text>').join('');
+    $('daily-chart').innerHTML = '<svg class="chart-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Importes diarios de viajes y recompensas, con totales semanales DiDi en las fechas cubiertas"><defs><linearGradient id="daily-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c7f36a" stop-opacity=".27"/><stop offset="1" stop-color="#c7f36a" stop-opacity="0"/></linearGradient></defs>' + grid + '<path d="' + area + '" fill="url(#daily-fill)"/><path class="chart-line" d="' + line + '"/>' + dots + labels + '</svg>';
   }
+
   function fuelModeLabel(mode) {
     return ({
       vehicle_odometer:"odómetro",

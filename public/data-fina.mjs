@@ -605,6 +605,44 @@ function validHistoricalDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value + "T00:00:00Z"));
 }
 
+
+export function buildDailyEarnings({ trips = [], rewards = [], reportedDailyEarnings = [] } = {}) {
+  const byDate = new Map();
+  const addDay = (date) => {
+    if (!byDate.has(date)) byDate.set(date, { date, gross: 0, tripCount: 0, source: "ledger" });
+    return byDate.get(date);
+  };
+
+  for (const row of (Array.isArray(trips) ? trips : [])) {
+    if (!row || !validHistoricalDate(row.date)) continue;
+    const amount = validAmount(row.amount);
+    if (amount == null) continue;
+    const day = addDay(row.date);
+    day.gross += amount;
+    day.tripCount += 1;
+  }
+
+  for (const row of (Array.isArray(rewards) ? rewards : [])) {
+    if (!row || !validHistoricalDate(row.date) || /reembolso/i.test(String(row.label ?? ""))) continue;
+    const amount = validAmount(row.amount);
+    if (amount == null) continue;
+    addDay(row.date).gross += amount;
+  }
+
+  // A weekly screenshot is authoritative for dates it covers.
+  // Replace ledger sums instead of adding them, avoiding duplicate earnings.
+  for (const report of (Array.isArray(reportedDailyEarnings) ? reportedDailyEarnings : [])) {
+    if (!report || !validHistoricalDate(report.date)) continue;
+    const gross = validAmount(report.gross);
+    if (gross == null) continue;
+    const day = addDay(report.date);
+    day.gross = gross;
+    day.source = "didi_weekly_summary";
+  }
+
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function validConnectedMinutes(session) {
   const minutes = Number(session?.connected_minutes);
   if (Number.isFinite(minutes) && minutes > 0 && minutes <= 16 * 60) return minutes;

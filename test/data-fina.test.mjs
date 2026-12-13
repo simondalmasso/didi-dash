@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
+import { buildDailyEarnings, buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
 import { REPORTED_DAILY_EARNINGS } from "../public/didi-weekly-reports.mjs";
 
 const components = [
@@ -631,4 +631,30 @@ test("weekly screenshot daily amounts reconcile to their displayed totals and th
     tripCount: 0,
     source: "didi_weekly_summary"
   });
+});
+
+
+test("daily activity uses weekly DiDi totals instead of double-counting ledger amounts on reported dates", () => {
+  const rows = buildDailyEarnings({
+    trips: [
+      { date: "2026-12-11", amount: 200000 },
+      { date: "2026-12-12", amount: 1200 },
+      { date: "2026-12-12", amount: 800 }
+    ],
+    rewards: [
+      { date: "2026-12-11", amount: 20000, label: "Bono de actividad" },
+      { date: "2026-12-11", amount: 900, label: "Reembolso de DiDi" },
+      { date: "2026-12-12", amount: 500, label: "Recompensa" }
+    ],
+    reportedDailyEarnings: [
+      { date: "2026-12-11", gross: 278600, source: "didi_weekly_screenshot" },
+      { date: "2026-12-13", gross: 0, source: "didi_weekly_screenshot" }
+    ]
+  });
+
+  assert.deepEqual(rows, [
+    { date: "2026-12-11", gross: 278600, tripCount: 1, source: "didi_weekly_summary" },
+    { date: "2026-12-12", gross: 2500, tripCount: 2, source: "ledger" },
+    { date: "2026-12-13", gross: 0, tripCount: 0, source: "didi_weekly_summary" }
+  ]);
 });
