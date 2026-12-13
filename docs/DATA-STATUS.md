@@ -809,3 +809,18 @@ La ingesta se ejecuta mediante GitHub Actions con previsualización estricta: re
 Export previo a la ingesta: `2026-12-13T11:54:48.051Z`; 537 viajes, 7 recompensas y 16 combustibles; viajes ARS 2.104.166, recompensas ARS 109.300 y combustible ARS 530.000,06. Tres registros históricos de combustible por ARS 30.000 cada uno tienen fecha null; no se asumió que correspondan a estas compras fechadas.
 
 La ingesta exige un dry-run con exactamente cuatro inserciones, cero duplicados y cero ambigüedades. La verificación posterior requiere 20 registros de combustible, total ARS 655.000,06 y caja registrada ARS 1.558.465,94. Viajes y recompensas permanecen sin cambios.
+
+
+## Verificación posterior — combustible importado y Worker desplegado (2026-12-13 12:00 UTC)
+
+GitHub Actions run **#174** (commit `0b634d128f4d8b02ab2a4e84d26456a44080cf16`) completó correctamente los tests, el dry-run, el commit de ingesta, la verificación del export y el despliegue Cloudflare.
+
+- Dry-run: 4 recibidos, 4 insertables, 0 duplicados, 0 ambiguos.
+- Commit: 4 insertados; viajes y recompensas recibieron 0 cambios.
+- Fechas/importes: 2026-12-04 ARS 30.000; 2026-12-07 ARS 30.000; 2026-12-09 ARS 25.000; 2026-12-11 ARS 40.000.
+- Export post-ingesta: `2026-12-13T12:00:35.334Z`; 537 viajes, 7 recompensas, 20 combustibles; todas las colecciones no truncadas.
+- Bruto viajes: ARS 2.104.166. Recompensas: ARS 109.300. Combustible: **ARS 655.000,06**.
+- Caja registrada tras combustible: **ARS 1.558.465,94**.
+- Worker desplegado: versión `2d6304a8-9a3a-47b0-8d1e-36c6658dcb93`.
+
+Los cuatro nuevos registros mantienen estación, hora, litros y odómetro como null porque no fueron informados. Tres registros históricos de ARS 30.000 con fecha null se conservaron sin cambios.
