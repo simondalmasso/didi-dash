@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildDataFina, buildHistoricalRecords, readTripBreakdown } from "../public/data-fina.mjs";
+import { REPORTED_DAILY_EARNINGS } from "../public/didi-weekly-reports.mjs";
 
 const components = [
   { code: "distancia", label: "Tarifa por distancia", amount: 1000 },
@@ -614,6 +615,20 @@ test("weekly DiDi daily totals override ledger sums for the same date and update
     date: "2026-12-11",
     gross: 278600,
     tripCount: 1,
+    source: "didi_weekly_summary"
+  });
+});
+
+test("weekly screenshot daily amounts reconcile to their displayed totals and the latest peak is Friday Dec 11", () => {
+  const weekOne = REPORTED_DAILY_EARNINGS.filter((row) => row.date >= "2026-11-30" && row.date <= "2026-12-06");
+  const weekTwo = REPORTED_DAILY_EARNINGS.filter((row) => row.date >= "2026-12-07" && row.date <= "2026-12-13");
+  assert.equal(weekOne.reduce((sum, row) => sum + row.gross, 0), 353800);
+  assert.equal(weekTwo.reduce((sum, row) => sum + row.gross, 0), 469000);
+  const records = buildHistoricalRecords({ trips: [], rewards: [], sessions: [], reportedDailyEarnings: REPORTED_DAILY_EARNINGS });
+  assert.deepEqual(records.bestEarningDay, {
+    date: "2026-12-11",
+    gross: 278600,
+    tripCount: 0,
     source: "didi_weekly_summary"
   });
 });

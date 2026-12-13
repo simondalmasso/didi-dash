@@ -618,7 +618,7 @@ function validConnectedMinutes(session) {
   return duration > 0 && duration <= 16 * 60 ? duration : null;
 }
 
-export function buildHistoricalRecords({ trips = [], rewards = [], sessions = [] } = {}) {
+export function buildHistoricalRecords({ trips = [], rewards = [], sessions = [], reportedDailyEarnings = [] } = {}) {
   const tripRows = (Array.isArray(trips) ? trips : []).filter((row) =>
     row && validHistoricalDate(row.date) && validAmount(row.amount) != null
   );
@@ -637,6 +637,16 @@ export function buildHistoricalRecords({ trips = [], rewards = [], sessions = []
     day.tripCount += 1;
   }
   for (const row of rewardRows) addDay(row.date).gross += validAmount(row.amount);
+  // An observed DiDi weekly daily total is authoritative for that calendar date.
+  // It replaces (never adds to) ledger sums to avoid counting the same earnings twice.
+  for (const report of (Array.isArray(reportedDailyEarnings) ? reportedDailyEarnings : [])) {
+    if (!report || !validHistoricalDate(report.date)) continue;
+    const gross = validAmount(report.gross);
+    if (gross == null) continue;
+    const day = addDay(report.date);
+    day.gross = gross;
+    day.source = "didi_weekly_summary";
+  }
   const bestEarningDay = [...earningsByDay.values()].sort((a, b) =>
     b.gross - a.gross || a.date.localeCompare(b.date)
   )[0] ?? null;
@@ -706,7 +716,8 @@ export function buildHistoricalRecords({ trips = [], rewards = [], sessions = []
     bestEarningDay: bestEarningDay ? {
       date: bestEarningDay.date,
       gross: Math.round((bestEarningDay.gross + Number.EPSILON) * 100) / 100,
-      tripCount: bestEarningDay.tripCount
+      tripCount: bestEarningDay.tripCount,
+      ...(bestEarningDay.source ? { source: bestEarningDay.source } : {})
     } : null,
     bestHour: bestHour ? { ...bestHour } : null,
     bestPaidTrip: bestPaidTrip ? {

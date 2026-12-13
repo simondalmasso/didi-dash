@@ -824,3 +824,12 @@ GitHub Actions run **#174** (commit `0b634d128f4d8b02ab2a4e84d26456a44080cf16`) 
 - Worker desplegado: versión `2d6304a8-9a3a-47b0-8d1e-36c6658dcb93`.
 
 Los cuatro nuevos registros mantienen estación, hora, litros y odómetro como null porque no fueron informados. Tres registros históricos de ARS 30.000 con fecha null se conservaron sin cambios.
+
+
+## Récord diario histórico: resúmenes semanales DiDi (2026-12-13)
+
+El indicador **Día con mayor ganancia registrada** ahora consume también los totales diarios transcritos desde las dos capturas semanales. Para las fechas cubiertas por una captura, el total diario DiDi reemplaza (no se suma a) la suma de viajes y recompensas del ledger para este único indicador; así no se duplica la misma facturación. Para fechas sin captura, continúa usando viajes + recompensas del ledger. Los indicadores por hora, viaje individual, kilómetros y turnos siguen usando sus fuentes específicas del ledger.
+
+Con los datos actuales, el máximo es **2026-12-11 — ARS 278.600**, según el resumen semanal DiDi del 7–13/12. El récord previo calculado solo desde el ledger era 2026-11-28 — ARS 165.100. El valor de 2026-12-11 es un agregado diario de la app, no un conjunto de viajes importados.
+
+Fuente mantenida en `public/didi-weekly-reports.mjs`; los próximos resúmenes/capturas deben incorporarse allí para actualizar este récord si superan el máximo. No se modifica el ledger contable ni se crean registros individuales ficticios.

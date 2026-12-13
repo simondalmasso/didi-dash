@@ -580,6 +580,7 @@ import { auditLedger } from "/audit.mjs";
 import { buildTripTimeline } from "/trip-analytics.mjs";
 import { buildDataFina, buildHistoricalRecords, deduplicateWorkSessions } from "/data-fina.mjs";
 import { renderHelioCards } from "/helio-cards.mjs";
+import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -1606,7 +1607,7 @@ import { renderHelioCards } from "/helio-cards.mjs";
   }
 
   function renderHistoricalRecords(trips = state.trips, rewards = state.rewards, sessions = []) {
-    const records = buildHistoricalRecords({ trips, rewards, sessions });
+    const records = buildHistoricalRecords({ trips, rewards, sessions, reportedDailyEarnings: REPORTED_DAILY_EARNINGS });
     const moneyOrDash = (value) => value == null ? "Sin datos" : money.format(value);
     const day = (date) => date ? dateLabel(date) : "Fecha no disponible";
     const card = (label, value, meta, status = "Dato observado", unknown = false) =>
@@ -1623,15 +1624,15 @@ import { renderHelioCards } from "/helio-cards.mjs";
     const connectedValue = connected.status === "recorded" ? number.format(connected.minutes / 60) + " h" : "SIN DATOS DE SESIONES";
     const connectedMeta = connected.status === "recorded" ? day(connected.date) + " · duración de turnos registrada" : "No hay duración de turnos sincronizada. El máximo no se puede determinar.";
     $("historical-records").innerHTML =
-      '<div class="section-head"><div><h2>RÉCORDS HISTÓRICOS</h2><p class="note">Máximos del ledger completo · no cambian con GLOBAL, año, mes ni día.</p></div><span class="pill">GLOBAL · HISTÓRICO</span></div>' +
+      '<div class="section-head"><div><h2>RÉCORDS HISTÓRICOS</h2><p class="note">Máximos observados · ledger y resúmenes semanales de DiDi · no cambian con GLOBAL, año, mes ni día.</p></div><span class="pill">GLOBAL · HISTÓRICO</span></div>' +
       '<div class="history-record-grid">' +
-      card("Día con mayor ganancia registrada", moneyOrDash(bestDay?.gross), bestDay ? day(bestDay.date) + " · " + bestDay.tripCount + " viajes" : "Sin ingresos diarios verificables", "Bruto registrado") +
+      card("Día con mayor ganancia registrada", moneyOrDash(bestDay?.gross), bestDay ? day(bestDay.date) + (bestDay.source === "didi_weekly_summary" ? " · total diario de DiDi (captura semanal)" : " · " + bestDay.tripCount + " viajes") : "Sin ingresos diarios verificables", bestDay?.source === "didi_weekly_summary" ? "Resumen semanal DiDi" : "Bruto registrado") +
       card("Horario con mayor ingreso bruto", bestHour ? String(bestHour.hour).padStart(2, "0") + ":00–" + String(bestHour.hour).padStart(2, "0") + ":59" : "Sin datos", bestHour ? moneyOrDash(bestHour.gross) + " · " + bestHour.tripCount + " viajes" : "Sin viajes con hora válida", "Hora de inicio") +
       card("Viaje mejor pago", moneyOrDash(paidTrip?.amount), paidTrip ? day(paidTrip.date) + " · " + (paidTrip.start || "hora sin dato") : "Sin viajes registrados", "Importe del viaje") +
       card("Viaje más largo", longest ? number.format(longest.km) + " km" : "Sin km reales", longest ? day(longest.date) + " · " + (longest.start || "hora sin dato") + " · " + moneyOrDash(longest.amount) : "Solo se cuentan kilómetros reales", "Km reales verificados") +
       card("Día con más horas conectado", connectedValue, connectedMeta, connected.status === "recorded" ? "Turnos registrados" : "Máximo desconocido", connected.status !== "recorded") +
       card("Día con más kilómetros reales", distanceDay ? number.format(distanceDay.km) + " km" : "Sin km reales", distanceDay ? day(distanceDay.date) + " · " + distanceDay.tripCount + " viajes" : "No hay distancias reales importadas", "Km con pasajero") +
-      '</div><p class="note">Los importes son brutos, no ganancia neta. Se excluyen reembolsos al calcular el día con mayor ingreso. Los kilómetros estimados no participan. Las fechas pueden cambiar cuando se incorporen viajes pendientes de conciliar.</p>';
+      '</div><p class="note">El récord diario prioriza el total por fecha publicado por DiDi cuando hay una captura semanal; esas cifras son agregados y no viajes individuales. En fechas sin resumen se calcula con viajes + recompensas del ledger. Los demás récords usan sus registros específicos. Los importes son brutos, no ganancia neta; los kilómetros estimados no participan.</p>';
   }
 
   function renderTripTimeline(trips) {
