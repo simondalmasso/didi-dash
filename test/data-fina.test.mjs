@@ -597,3 +597,23 @@ test("Helio work recommendations refuse thin samples and expose the actual date 
   assert.equal(recommendation.timeBands.find((row) => row.key === "morning").ranked, false);
   assert.equal(recommendation.timeBands.find((row) => row.key === "morning").reason, "muestra menor a 5 viajes");
 });
+
+test("weekly DiDi daily totals override ledger sums for the same date and update the historical earnings record", () => {
+  const records = buildHistoricalRecords({
+    trips: [
+      { id: "historic-best", date: "2026-11-28", start: "18:00", amount: 165100 },
+      { id: "friday-ledger-trip", date: "2026-12-11", start: "18:00", amount: 200000 }
+    ],
+    rewards: [{ date: "2026-12-11", amount: 20000, label: "Bono de actividad" }],
+    sessions: [],
+    reportedDailyEarnings: [
+      { date: "2026-12-11", gross: 278600, source: "didi_weekly_screenshot" }
+    ]
+  });
+  assert.deepEqual(records.bestEarningDay, {
+    date: "2026-12-11",
+    gross: 278600,
+    tripCount: 1,
+    source: "didi_weekly_summary"
+  });
+});
