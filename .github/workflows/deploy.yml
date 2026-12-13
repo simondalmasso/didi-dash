@@ -48,7 +48,7 @@ jobs:
         run: npm ci
 
       - name: Preview and import the four reported fuel purchases
-        if: github.event.head_commit.message == 'data: import four fuel purchases 2026-12-13'
+        if: "${{ github.event.head_commit.message == 'data: import four fuel purchases 2026-12-13' }}"
         env:
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
           WORKER_URL: https://didi-dash.simondalmasso44.workers.dev
