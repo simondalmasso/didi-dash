@@ -1,3 +1,65 @@
+## Capturas semanales de DiDi — corte 2026-12-13
+
+**Fuentes:** dos capturas aportadas por el usuario desde DiDi Conductor. Se conservan como evidencia de agregados semanales; no contienen identificadores, horas ni detalle individual suficiente para crear viajes.
+
+### 7–13 de diciembre de 2026
+
+| Concepto | Importe |
+|---|---:|
+| Total reportado | **ARS 469.000** |
+| Efectivo | ARS 22.900 |
+| En línea | ARS 446.100 |
+| Tarifa del viaje | ARS 418.600 |
+| Recompensa | ARS 48.700 |
+| Propina | ARS 800 |
+| Reembolso de DiDi | ARS 900 |
+| Otro | ARS 0 |
+
+| Día | Importe |
+|---|---:|
+| 2026-12-07 | ARS 44.600 |
+| 2026-12-08 | ARS 53.400 |
+| 2026-12-09 | ARS 92.400 |
+| 2026-12-10 | ARS 0 |
+| 2026-12-11 | ARS 278.600 |
+| 2026-12-12 | ARS 0 |
+| 2026-12-13 | ARS 0 |
+
+El total diario, el desglose de conceptos y el split efectivo/en línea suman ARS 469.000.
+
+### 30 de noviembre–6 de diciembre de 2026
+
+| Concepto | Importe |
+|---|---:|
+| Total reportado | **ARS 353.800** |
+| Efectivo | ARS 30.400 |
+| En línea | ARS 323.400 |
+| Tarifa del viaje | ARS 352.000 |
+| Recompensa | ARS 0 |
+| Propina | ARS 0 |
+| Reembolso de DiDi | ARS 1.800 |
+| Otro | ARS 0 |
+
+| Día | Importe de captura | Viajes en export | Diferencia |
+|---|---:|---:|---:|
+| 2026-11-30 | ARS 74.900 | ARS 74.900 | ARS 0 |
+| 2026-12-01 | ARS 62.600 | ARS 62.600 | ARS 0 |
+| 2026-12-02 | ARS 69.900 | ARS 69.900 | ARS 0 |
+| 2026-12-03 | ARS 41.000 | ARS 40.100 | ARS 900 |
+| 2026-12-04 | ARS 40.500 | ARS 0 | ARS 40.500 |
+| 2026-12-05 | ARS 0 | ARS 0 | ARS 0 |
+| 2026-12-06 | ARS 64.900 | ARS 0 | ARS 64.900 |
+| **Total** | **ARS 353.800** | **ARS 247.500** | **ARS 106.300** |
+
+El desglose semanal incluye ARS 1.800 como reembolsos, pero la captura no asigna cada reembolso a una fecha. El ledger tiene viajes por ARS 247.500 en el período; no se inventaron viajes para explicar las diferencias del 3, 4 y 6 de diciembre. El faltante entre el total reportado por DiDi y los viajes del ledger es ARS 106.300; de ese importe, ARS 1.800 figura en la captura como reembolso y no como tarifa.
+
+### Export de producción y criterio de actualización
+
+Export fresco: `2026-12-13T11:41:43.536Z` (08:41:43, hora Argentina). Health: `ok=true`, storage `kv`. Conteos: **537 viajes, 7 recompensas, 16 combustibles, 0 sesiones y 0 retiros**; las cinco colecciones devolvieron `truncated=false`. El export muestra cero viajes y cero recompensas del 7 al 13/12.
+
+**No se ejecutó `POST /api/ingest` y KV no fue modificado.** Se publicó una vista complementaria en `/ganancias-semanales.html` para preservar los agregados visibles de DiDi sin fabricar registros individuales ni mezclar importes de reembolso con viajes. La navegación principal incluye el enlace **Ganancias**.
+
+
 # Estado de datos — Didi Dash
 
 ## Snapshot vigente — producción verificada el 2026-12-05 09:06 UTC

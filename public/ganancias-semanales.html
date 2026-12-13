@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Ganancias semanales | Didi Dash</title>
+  <link rel="stylesheet" href="/helio-cards.css">
+  <style>
+    :root{color-scheme:dark;--bg:#09090b;--card:#1c1c1e;--card2:#252528;--line:rgba(255,255,255,.09);--text:#f5f5f7;--muted:#a4a4aa;--accent:#bcb5ff;--warn:#e8c27a}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:var(--accent);text-decoration:none}
+    .wrap{width:min(100% - 28px,1040px);margin:0 auto;padding:22px 0 48px}
+    .top{padding:8px 2px 22px}
+    .back{display:inline-block;margin-bottom:18px;color:#d4d0ff}
+    .eyebrow,.period{color:var(--muted);font-size:.78rem;letter-spacing:.07em;text-transform:uppercase}
+    h1{font-size:clamp(1.8rem,5vw,2.7rem);line-height:1.1;margin:5px 0 8px}
+    h2{font-size:1.28rem;margin:0 0 16px}
+    h3{font-size:1rem;margin:0 0 10px;color:#ededf0}
+    .intro,.note,.muted{color:var(--muted)}
+    .intro{max-width:720px;margin:0}
+    .stack{display:grid;gap:18px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,28px);box-shadow:0 12px 32px rgba(0,0,0,.16)}
+    .period-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .total{text-align:center;font-size:clamp(2.5rem,8vw,4.2rem);font-weight:750;letter-spacing:-.04em;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+    .channels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:620px;margin:12px auto 24px;text-align:center}
+    .channel strong{display:block;font-size:clamp(1.2rem,4vw,1.7rem);font-variant-numeric:tabular-nums}
+    .channel span{display:block;color:var(--muted);font-size:.9rem}
+    .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;margin-top:12px}
+    .day{text-align:center;min-width:0}
+    .amount{display:block;min-height:1.4em;font-size:.78rem;color:#dedbe8;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .bar-space{height:118px;display:flex;align-items:end;justify-content:center;padding:0 2px}
+    .bar{width:min(100%,48px);height:var(--h);min-height:0;border-radius:9px 9px 3px 3px;background:var(--accent)}
+    .bar.zero{height:2px;background:#666}
+    .day-label{display:block;margin-top:8px;color:var(--muted);font-size:.83rem}
+    .breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+    .item{background:var(--card2);border-radius:13px;padding:11px 13px;display:flex;justify-content:space-between;gap:10px}
+    .item span:first-child{color:#d4d4d8}.item strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .recon{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;min-width:620px;font-size:.92rem}
+    th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+    th{color:var(--muted);font-weight:600}
+    td.num,th.num{text-align:right}
+    .match{color:#a8d6b0}.gap{color:var(--warn)}
+    .callout{margin-top:16px;padding:14px 16px;border-radius:14px;background:#252528;color:#d5d5da}
+    .small{font-size:.88rem}
+    .footer{padding:18px 2px;color:var(--muted);font-size:.82rem;text-align:center}
+    @media(max-width:520px){.channels{gap:8px}.bars{gap:4px}.amount{font-size:.65rem}.day-label{font-size:.72rem}.bar-space{height:95px}.breakdown{grid-template-columns:1fr}.item{padding:10px 12px}.card{border-radius:19px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <a class="back" href="/">← Volver al dashboard</a>
+      <div class="eyebrow">DiDi Conductor · reportes de la aplicación</div>
+      <h1>Ganancias semanales</h1>
+      <p class="intro">Dos capturas semanales recibidas el 13 de diciembre de 2026. Esta vista conserva los totales y desgloses que muestra DiDi, separados del registro de viajes individuales.</p>
+    </header>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="week-dec7">
+        <div class="period-head"><div class="period">7 dic. – 13 dic. 2026</div><div class="eyebrow">Captura semanal</div></div>
+        <h2 id="week-dec7" class="total">$469.000</h2>
+        <div class="channels">
+          <div class="channel"><strong>$22.900</strong><span>Ganancias en efectivo</span></div>
+          <div class="channel"><strong>$446.100</strong><span>Ganancias en línea</span></div>
+        </div>
+        <h3>Importe por día</h3>
+        <div class="bars" role="img" aria-label="Lunes 44.600; martes 53.400; miércoles 92.400; jueves cero; viernes 278.600; sábado cero; domingo cero">
+          <div class="day"><span class="amount">$44.600</span><div class="bar-space"><div class="bar" style="--h:16%"></div></div><span class="day-label">lun. 7</span></div>
+          <div class="day"><span class="amount">$53.400</span><div class="bar-space"><div class="bar" style="--h:19%"></div></div><span class="day-label">mar. 8</span></div>
+          <div class="day"><span class="amount">$92.400</span><div class="bar-space"><div class="bar" style="--h:33%"></div></div><span class="day-label">mié. 9</span></div>
+          <div class="day"><span class="amount">$0</span><div class="bar-space"><div class="bar zero"></div></div><span class="day-label">jue. 10</span></div>
+          <div class="day"><span class="amount">$278.600</span><div class="bar-space"><div class="bar" style="--h:100%"></div></div><span class="day-label">vie. 11</span></div>
+          <div class="day"><span class="amount">$0</span><div class="bar-space"><div class="bar zero"></div></div><span class="day-label">sáb. 12</span></div>
+          <div class="day"><span class="amount">$0</span><div class="bar-space"><div class="bar zero"></div></div><span class="day-label">dom. 13</span></div>
+        </div>
+        <h3 style="margin-top:22px">Desglose de ganancias</h3>
+        <div class="breakdown">
+          <div class="item"><span>Tarifa del viaje</span><strong>$418.600</strong></div>
+          <div class="item"><span>Recompensa</span><strong>$48.700</strong></div>
+          <div class="item"><span>Propina</span><strong>$800</strong></div>
+          <div class="item"><span>Reembolso de DiDi</span><strong>$900</strong></div>
+          <div class="item"><span>Otro</span><strong>$0</strong></div>
+        </div>
+        <p class="note small">Los componentes suman $469.000. La captura no distribuye recompensas, propinas ni reembolsos por día.</p>
+      </section>
+
+      <section class="card" aria-labelledby="week-nov30">
+        <div class="period-head"><div class="period">30 nov. – 6 dic. 2026</div><div class="eyebrow">Captura semanal</div></div>
+        <h2 id="week-nov30" class="total">$353.800</h2>
+        <div class="channels">
+          <div class="channel"><strong>$30.400</strong><span>Ganancias en efectivo</span></div>
+          <div class="channel"><strong>$323.400</strong><span>Ganancias en línea</span></div>
+        </div>
+        <h3>Importe por día</h3>
+        <div class="bars" role="img" aria-label="Lunes 74.900; martes 62.600; miércoles 69.900; jueves 41.000; viernes 40.500; sábado cero; domingo 64.900">
+          <div class="day"><span class="amount">$74.900</span><div class="bar-space"><div class="bar" style="--h:100%"></div></div><span class="day-label">lun. 30</span></div>
+          <div class="day"><span class="amount">$62.600</span><div class="bar-space"><div class="bar" style="--h:84%"></div></div><span class="day-label">mar. 1</span></div>
+          <div class="day"><span class="amount">$69.900</span><div class="bar-space"><div class="bar" style="--h:93%"></div></div><span class="day-label">mié. 2</span></div>
+          <div class="day"><span class="amount">$41.000</span><div class="bar-space"><div class="bar" style="--h:55%"></div></div><span class="day-label">jue. 3</span></div>
+          <div class="day"><span class="amount">$40.500</span><div class="bar-space"><div class="bar" style="--h:54%"></div></div><span class="day-label">vie. 4</span></div>
+          <div class="day"><span class="amount">$0</span><div class="bar-space"><div class="bar zero"></div></div><span class="day-label">sáb. 5</span></div>
+          <div class="day"><span class="amount">$64.900</span><div class="bar-space"><div class="bar" style="--h:87%"></div></div><span class="day-label">dom. 6</span></div>
+        </div>
+        <h3 style="margin-top:22px">Desglose de ganancias</h3>
+        <div class="breakdown">
+          <div class="item"><span>Tarifa del viaje</span><strong>$352.000</strong></div>
+          <div class="item"><span>Recompensa</span><strong>$0</strong></div>
+          <div class="item"><span>Propina</span><strong>$0</strong></div>
+          <div class="item"><span>Reembolso de DiDi</span><strong>$1.800</strong></div>
+          <div class="item"><span>Otro</span><strong>$0</strong></div>
+        </div>
+        <p class="note small">Los componentes suman $353.800. La captura no indica en qué fecha se acreditó cada reembolso.</p>
+      </section>
+
+      <section class="card" aria-labelledby="reconciliation">
+        <h2 id="reconciliation">Cruce contra el ledger de Didi Dash</h2>
+        <p class="note">La exportación de producción se consultó el 13 dic. 2026 a las 08:41 (hora argentina): 537 viajes, 7 recompensas y 16 cargas de combustible; las cinco colecciones están completas. La tabla compara el total diario de la captura del 30 nov.–6 dic. solo contra los importes de viajes que hoy existen en el ledger.</p>
+        <div class="recon">
+          <table>
+            <thead><tr><th>Fecha</th><th class="num">Captura DiDi</th><th class="num">Viajes ledger</th><th class="num">Diferencia</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td>30 nov.</td><td class="num">$74.900</td><td class="num">$74.900</td><td class="num">$0</td><td class="match">Coincide</td></tr>
+              <tr><td>1 dic.</td><td class="num">$62.600</td><td class="num">$62.600</td><td class="num">$0</td><td class="match">Coincide</td></tr>
+              <tr><td>2 dic.</td><td class="num">$69.900</td><td class="num">$69.900</td><td class="num">$0</td><td class="match">Coincide</td></tr>
+              <tr><td>3 dic.</td><td class="num">$41.000</td><td class="num">$40.100</td><td class="num">$900</td><td class="gap">No conciliado</td></tr>
+              <tr><td>4 dic.</td><td class="num">$40.500</td><td class="num">$0</td><td class="num">$40.500</td><td class="gap">Sin viajes en ledger</td></tr>
+              <tr><td>5 dic.</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td><td class="match">Coincide</td></tr>
+              <tr><td>6 dic.</td><td class="num">$64.900</td><td class="num">$0</td><td class="num">$64.900</td><td class="gap">Sin viajes en ledger</td></tr>
+              <tr><th>Total semanal</th><th class="num">$353.800</th><th class="num">$247.500</th><th class="num">$106.300</th><th class="gap">Pendiente</th></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout small">
+          <strong>7–13 dic.:</strong> la captura acredita $469.000, pero el ledger no contiene todavía viajes ni recompensas del 7 al 13 de diciembre. Es un importe agregado de DiDi, no un lote de viajes identificables.
+          <br><br>
+          <strong>Criterio de integridad:</strong> no se inventaron horarios, IDs ni viajes. Los $1.800 de reembolsos del primer período y los $900 del segundo permanecen como importes agregados de las capturas, sin fecha individual asignada. El ledger productivo no fue modificado.
+        </div>
+      </section>
+    </div>
+    <footer class="footer">Didi Dash · Capturas semanales · 13 dic. 2026</footer>
+  </main>
+</body>
+</html>
