@@ -861,3 +861,82 @@ El indicador **Día con mayor ganancia registrada** ahora consume también los t
 Con los datos actuales, el máximo es **2026-12-11 — ARS 278.600**, según el resumen semanal DiDi del 7–13/12. El récord previo calculado solo desde el ledger era 2026-11-28 — ARS 165.100. El valor de 2026-12-11 es un agregado diario de la app, no un conjunto de viajes importados.
 
 Fuente mantenida en `public/didi-weekly-reports.mjs`; los próximos resúmenes/capturas deben incorporarse allí para actualizar este récord si superan el máximo. No se modifica el ledger contable ni se crean registros individuales ficticios.
+
+
+## Ingesta A22 y conciliación de diciembre — 2026-12-22
+
+**Fuente:** extracción TIRÓN saneada del Samsung A22, sesión `20261222-tiron-recent`, más las capturas aportadas por el usuario de los resúmenes mensuales DiDi y consumos YPF. No se persisten capturas originales, OCR libre, datos de pasajeros ni direcciones.
+
+### Backup previo, Preview y Confirm
+
+- Export PRE: `2026-12-22T08:16:26.121Z`; schema 3; 537 viajes, 7 recompensas, 20 combustibles, 0 sesiones y 0 retiros; las cinco colecciones con `truncated=false`.
+- Backup PRE externo: `ledger-pre-ingest-20261222-081626.json`; SHA-256 `5c7b961674cea090882be16df6ea4ba6076471e4818ee20b6ed4ec041598c37e`.
+- Preview autenticado del mismo envelope: 252 recibidos; 252 insertables; 0 duplicados; 0 actualizados; 0 ambiguos.
+- Confirm autenticado: HTTP 201; 249 viajes insertados y 3 combustibles insertados; 0 actualizados, 0 duplicados y 0 ambiguos.
+- La credencial se leyó del Windows Credential Manager y se mantuvo en memoria del proceso; no se imprimió, pasó al chat ni se persistió en archivos. La autenticación del Worker no se deshabilitó.
+
+### Clasificación de la extracción A22
+
+| Clasificación | Registros | Importe ARS |
+|---|---:|---:|
+| Viajes nuevos en estado `ok` insertados | 249 | 1.257.900 |
+| Duplicados existentes | 37 | 172.600 |
+| En revisión, excluidos del envelope | 10 | 37.219 |
+| **Tarjetas capturadas** | **296** | **1.467.719** |
+
+Los 10 registros en revisión corresponden a cinco pares de tarjetas con misma fecha/hora y distinto importe en 04/12, 11/12, 18/12 y 20/12. Se inspeccionaron los frames saneados asociados; se preservan fuera de producción hasta resolver cada par con evidencia suficiente. Los 37 duplicados son los viajes del 01–03/12 ya presentes en el ledger.
+
+De los 249 viajes insertados, 198 tienen modalidad explícita `Express` y 51 permanecen sin modalidad. No se infirió modalidad ni duración. Los 249 conservan `km=null`, `km_source=unknown` y `min=0`, siguiendo el contrato histórico de viajes de lista sin detalle.
+
+TIRÓN clasificó también 262 filas OCR sin parsear (205 sin importe y 57 sin hora); no se transformaron en viajes. El archivo provisional `candidatos.csv` no se usó como envelope porque su generación posterior a los CSV del delta lo dejó con 286 registros `sin_comparar` y 10 `revisar`. Se armó un envelope saneado separado y se preservaron los originales.
+
+### Combustible YPF incorporado
+
+Se agregaron tres consumos que aparecen en el resumen bancario YPF del 1–22/12:
+
+| Fecha | Hora | Total ARS | Estación |
+|---|---|---:|---|
+| 2026-12-14 | 22:08 | 35.000,10 | YPF |
+| 2026-12-16 | 00:57 | 30.000,00 | YPF |
+| 2026-12-18 | 19:29 | 40.000,00 | YPF |
+| **Total incorporado** | | **105.000,10** | |
+
+Litros y odómetro permanecen null; `full_tank=0` indica que no se informó carga completa. No se modificaron los registros previos del 07/12 y 11/12: las capturas bancarias muestran ARS 30.000,05 y ARS 40.000,03, mientras el ledger existente conserva ARS 30.000 y ARS 40.000. La diferencia de centavos (ARS 0,08) queda pendiente de conciliación, sin actualizar importes sin un procedimiento de corrección validado. Las compras previas del 02, 04 y 09/12 no se reclasifican como efectivo: la ausencia en el resumen bancario mostrado no demuestra el medio de pago.
+
+### Estado posterior de producción
+
+Export POST: `2026-12-22T08:18:04.218Z`; schema 3; todas las colecciones completas:
+
+| Colección | PRE | POST |
+|---|---:|---:|
+| Viajes | 537 | 786 |
+| Recompensas | 7 | 7 |
+| Combustibles | 20 | 23 |
+| Sesiones | 0 | 0 |
+| Retiros | 0 | 0 |
+
+Control mensual posterior:
+- Noviembre 2026: 500 viajes, bruto ARS 1.931.566.
+- Diciembre 2026: 286 viajes, bruto ARS 1.430.500.
+- Recompensas fechadas en diciembre: 0.
+- Combustible fechado en diciembre: 8 registros, ARS 260.000,10.
+- Combustible total del ledger (incluye registros históricos sin fecha): ARS 760.000,16.
+
+Backup POST generado mediante `npm run backup`: `ledger-20261222-081910.json`; export `2026-12-22T08:19:09.967Z`; SHA-256 `080f7371aa0cdef4432f8c6cefeae1e44edd0231ab605fd2de7da5bdc50a49ff`. El archivo de `backups/` fue copiado fuera del repositorio a una segunda ubicación de resguardo. No se subieron backups al repositorio público.
+
+### Conciliación pendiente con agregados de la app
+
+Las capturas mensuales DiDi son agregados y no constituyen viajes/recompensas individuales importables:
+
+| Mes | Total app | Desglose app | Ledger correspondiente |
+|---|---:|---|---|
+| Noviembre | ARS 2.093.766 | Tarifa 1.973.400; recompensa 110.100; reembolso 10.266 | Viajes 1.931.566; recompensas 109.300 |
+| Diciembre | ARS 1.472.119 | Tarifa 1.403.100; recompensa 61.700; propina 1.600; reembolso 5.719 | Viajes 1.430.500; recompensas 0 |
+
+En noviembre, viajes + recompensas del ledger suman ARS 2.040.866; la diferencia aritmética contra el total app es ARS 52.900, compuesta por diferencias en las categorías observadas. En diciembre, viajes + recompensas del ledger suman ARS 1.430.500; la diferencia aritmética contra el total app es ARS 41.619. Además, el bruto de viajes registrado supera en ARS 27.400 la línea `Tarifa del viaje` del resumen mensual. No se fuerza una equivalencia entre agregados y viajes individuales.
+
+El resumen bancario YPF muestra cinco consumos por ARS 175.000,18. Tres se incorporaron arriba; los dos anteriores del 07/12 y 11/12 permanecen registrados con redondeo de ARS 0,08 en total. La diferencia y las categorías de recompensa, propina y reembolso de diciembre siguen pendientes de conciliación individual. No se importaron agregados mensuales ni se inventaron recompensas.
+
+### Verificación de servicio
+
+Después del Confirm, `GET /api/health` respondió `ok=true, storage=kv`; `GET /` y `GET /finance.mjs` respondieron HTTP 200. El módulo público contiene la lógica de apertura por mes local actual, ya desplegada previamente por PR #53. Estos checks verifican el Worker y los assets públicos; la revisión visual automatizada del navegador quedó sin ejecutar por falta de saldo en la herramienta de navegador.
