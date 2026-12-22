@@ -43,13 +43,25 @@ export function dashboardCalendarDays(year, month) {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
+function localIsoDate(now = new Date()) {
+  return [
+    String(now.getFullYear()).padStart(4, "0"),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function currentDashboardMonth(now = new Date()) {
+  return localIsoDate(now).slice(0, 7);
+}
+
 function validCalendarDay(value) {
   if (typeof value !== "string" || !DASHBOARD_DAY_RE.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   return day <= dashboardCalendarDays(year, month);
 }
 
-export function dashboardRangeFromSearch(search = "") {
+export function dashboardRangeFromSearch(search = "", now = new Date()) {
   const params = new URLSearchParams(String(search || ""));
   const period = params.get("period");
   const year = params.get("year") || "";
@@ -62,7 +74,11 @@ export function dashboardRangeFromSearch(search = "") {
     if (validCalendarDay(value)) return value;
   }
   const value = params.get("range");
-  if (!value || value === "all") return 0;
+  if (value == null) {
+    const hasPeriodSelection = ["period", "year", "month", "day"].some((key) => params.has(key));
+    return hasPeriodSelection ? 0 : currentDashboardMonth(now);
+  }
+  if (value === "" || value === "all") return 0;
   if (DASHBOARD_MONTH_RE.test(value) || DASHBOARD_YEAR_RE.test(value) || validCalendarDay(value)) return value;
   const legacyDays = Number(value);
   return [1, 7, 30].includes(legacyDays) ? legacyDays : 0;
@@ -119,7 +135,7 @@ function daysInclusive(from, to) {
   return end < start ? 0 : Math.floor((end - start) / 86400000) + 1;
 }
 
-export function dashboardRangeBounds(range, today = new Date().toISOString().slice(0, 10)) {
+export function dashboardRangeBounds(range, today = localIsoDate()) {
   if (range === 0) return { from: null, to: null, days: null };
   if (typeof range === "string" && DASHBOARD_DAY_RE.test(range) && validCalendarDay(range)) {
     return { from: range, to: range, days: 1 };
@@ -144,7 +160,7 @@ export function dashboardRangeBounds(range, today = new Date().toISOString().sli
   start.setUTCDate(start.getUTCDate() - days + 1);
   return { from: formatIsoDate(start), to: today, days };
 }
-export function dashboardMonthOptions(collections = {}, today = new Date().toISOString().slice(0, 10)) {
+export function dashboardMonthOptions(collections = {}, today = localIsoDate()) {
   const months = new Set([today.slice(0, 7)]);
   for (const key of ["trips", "rewards", "fuel", "sessions", "withdrawals", "oneOffExpenses"]) {
     const rows = Array.isArray(collections[key]) ? collections[key] : [];
