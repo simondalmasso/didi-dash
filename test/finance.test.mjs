@@ -388,15 +388,20 @@ test("primary trip net subtracts fuel purchases from trip income only", async ()
 });
 
 
-test("dashboard range parser defaults to TODO and preserves legacy day deep links", async () => {
+test("dashboard range defaults to the browser's current month while preserving explicit periods and legacy links", async () => {
   const { dashboardRangeFromSearch } = await import("../public/finance.mjs");
-  assert.equal(dashboardRangeFromSearch(""), 0);
-  assert.equal(dashboardRangeFromSearch("?range=1"), 1);
-  assert.equal(dashboardRangeFromSearch("?range=7"), 7);
-  assert.equal(dashboardRangeFromSearch("?range=30"), 30);
-  assert.equal(dashboardRangeFromSearch("?range=all"), 0);
-  assert.equal(dashboardRangeFromSearch("?range=2026-11"), "2026-11");
-  assert.equal(dashboardRangeFromSearch("?range=invalid"), 0);
+  const localNow = new Date(2027, 0, 15, 12, 0, 0);
+
+  assert.equal(dashboardRangeFromSearch("", localNow), "2027-01");
+  assert.equal(dashboardRangeFromSearch("?source=share", localNow), "2027-01");
+  assert.equal(dashboardRangeFromSearch("?range=1", localNow), 1);
+  assert.equal(dashboardRangeFromSearch("?range=7", localNow), 7);
+  assert.equal(dashboardRangeFromSearch("?range=30", localNow), 30);
+  assert.equal(dashboardRangeFromSearch("?range=all", localNow), 0);
+  assert.equal(dashboardRangeFromSearch("?range=2026-11", localNow), "2026-11");
+  assert.equal(dashboardRangeFromSearch("?period=year&year=2025", localNow), "2025");
+  assert.equal(dashboardRangeFromSearch("?period=month&year=2025&month=02", localNow), "2025-02");
+  assert.equal(dashboardRangeFromSearch("?range=invalid", localNow), 0);
 });
 
 test("dashboard range URLs preserve other query values and fragments", async () => {
