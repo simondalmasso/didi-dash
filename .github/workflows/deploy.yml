@@ -30,6 +30,12 @@ jobs:
         run: npm ci
       - name: Run tests
         run: npm test
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test TIRÓN candidate classification
+        run: python scripts/tiron/test_candidate_classification.py
 
   deploy:
     needs: test
