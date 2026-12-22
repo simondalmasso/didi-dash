@@ -42,6 +42,8 @@ a mano). Todo el procesamiento es local: los datos nunca salen de la maquina.
 
 ## 0. Versiones
 
+- **v1.4 (22/12):** `candidatos.csv` prioriza el estado `revisar` por encima del delta; esas filas nunca pueden quedar como `nuevo` o `duplicado`. La regresión tiene test independiente y corre en CI.
+
 - **v1.3 (15/11):** validaci?n real completa en A22: 56 frames, 112 tarjetas, 5 fechas con viajes; delta contra export acotado al rango: 107 duplicados, 4 nuevos, 1 discrepancia, 0 faltantes. Sin ingest ni cambios del Worker.
 
 - **v1.2 (15/11):** reconoce el timestamp real de tarjeta `DD/MM/YYYY, h:mm am/pm`, conserva ?nicamente esa caja segura y asocia fecha/hora con la fila de modalidad + monto. Muestra real A22: 8 frames, 18 tarjetas, 2 filas parciales sin hora por recorte de scroll; falta cubrir el rango completo.
@@ -74,7 +76,7 @@ python tiron.py all --sesion demo --hoy 2026-11-15 --export demo/ground_truth.cs
 Esperado: 46/46 duplicados, 0 nuevos, 0 discrepancias. Con esto se prueba
 que la instalacion (rapidocr/onnxruntime) funciona en la maquina.
 Extra: `python test_privacy.py` valida redaccion/allowlist; `python test_e2e.py` corre la validacion automatica completa y
-`python test_stitch_cases.py` los casos de ambigüedad (los tres deben dar PASS).
+`python test_stitch_cases.py` los casos de ambigüedad; y `python test_candidate_classification.py` garantiza que `revisar`, `ambiguous` y `descartado_*` no pasen al handoff importable (todos deben dar PASS).
 
 **2b. Con el telefono (muestra real de ~8 frames):**
 

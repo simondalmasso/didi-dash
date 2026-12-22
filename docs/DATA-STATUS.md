@@ -1,3 +1,31 @@
+## Snapshot vigente — producción verificada el 2026-12-22 07:10 UTC
+
+**Fuente canónica:** GET /api/health y GET /api/export del Worker público. Ambos respondieron HTTP 200. Health: ok=true, service=didi-dash, storage=kv. Export fresco: 2026-12-22T07:10:03.027Z, schema_version=3. Las cinco colecciones informan truncated=false.
+
+| Colección / métrica | Valor |
+|---|---:|
+| Viajes | **537 / ARS 2.104.166** |
+| Recompensas | **7 / ARS 109.300** |
+| Combustible | **20 / ARS 655.000,06** |
+| Sesiones sincronizadas | 0 |
+| Retiros | 0 |
+
+Rango de fechas de los viajes exportados: 03/11/2026–03/12/2026. Las sesiones sincronizadas en cero indican que no hay sesiones importadas en esa colección; no equivalen a cero horas trabajadas.
+
+### Integridad comparada contra el respaldo PRE del 22/12
+
+El export vigente se comparó por ID y contenido con `C:\Users\Simon\Documents\didi-dash-backups\20261222-pre\ledger-pre.json`:
+
+- Viajes: 537/537 idénticos; 0 agregados, 0 modificados y 0 faltantes.
+- Recompensas: 7/7 idénticas; 0 agregadas, 0 modificadas y 0 faltantes.
+- Combustible: 20/20 idénticos; 0 agregados, 0 modificados y 0 faltantes.
+- Sesiones: 0/0; retiros: 0/0.
+- Las cinco colecciones permanecen completas (`truncated=false`).
+
+**Alcance:** lectura de producción y actualización de documentación/clasificador TIRÓN. No se ejecutó POST /api/ingest ni se escribió KV; no se añadieron viajes ni se modificaron registros financieros.
+
+---
+
 ## Capturas semanales de DiDi — corte 2026-12-13
 
 **Fuentes:** dos capturas aportadas por el usuario desde DiDi Conductor. Se conservan como evidencia de agregados semanales; no contienen identificadores, horas ni detalle individual suficiente para crear viajes.
@@ -62,7 +90,7 @@ Export fresco: `2026-12-13T11:41:43.536Z` (08:41:43, hora Argentina). Health: `o
 
 # Estado de datos — Didi Dash
 
-## Snapshot vigente — producción verificada el 2026-12-05 09:06 UTC
+## Histórico — snapshot verificado el 2026-12-05 09:06 UTC
 
 **Fuente canónica:** GET /api/health y GET /api/export del Worker público. Export: 2026-12-05T09:06:02.907Z, schema 3. Health: ok=true, storage=kv. Las cinco colecciones informan truncated=false.
 
