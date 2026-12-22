@@ -672,14 +672,14 @@ def escribir_candidatos(ses, ledger, delta=None):
             clasif = "descartado"
         elif estado == "ambiguous":
             clasif = "ambiguous"
+        elif estado == "revisar":
+            clasif = "revisar"
         elif (e["fecha"], e["hora"]) in discr_fh:
             clasif = "discrepancia"
         elif (e["fecha"], e["hora"], int(e["monto_num"])) in nuevos:
             clasif = "nuevo"
         elif (e["fecha"], e["hora"], int(e["monto_num"])) in dup:
             clasif = "duplicado"
-        elif estado == "revisar":
-            clasif = "revisar"
         else:
             clasif = "sin_comparar"
         filas.append(dict(e, clasificacion=clasif))
