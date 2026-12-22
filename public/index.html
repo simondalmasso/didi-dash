@@ -1180,7 +1180,8 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
         ? " · " + (withdrawals.length ? withdrawals.length + " retiro(s), comisión no reconciliada" : "sin retiros registrados") + " (asume $0 solo para esta cuenta)"
         : " · " + money.format(financial.withdrawalFeeSpend) + " en comisiones de retiro reconciliadas") + " · " +
       (undatedFuelPayments.length
-        ? undatedFuelPayments.length + " cargas sin fecha incluidas en cualquier período"
+        ? undatedFuelPayments.length + " cargas sin fecha " +
+          (state.range === 0 ? "incluidas en GLOBAL" : "sin asignación temporal en este período")
         : state.range === 0 ? "todo el historial" : "compras del período") +
       " · caja, no consumo estimado.";
     $("withdrawals-status").textContent = withdrawals.length ? withdrawals.length + " registro(s) capturados" : "Sin evidencia capturada";
@@ -1192,7 +1193,7 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
       : "No hay registros de retiros ni comisiones. Esto no prueba que no hayan existido: una confirmación explícita o evidencia de la billetera puede cerrar el dato.";
     $("fuel-unassigned-note").textContent = undatedFuelPayments.length
       ? "Cargas sin fecha: " + money.format(undatedFuelSpend) + " (" + undatedFuelPayments.length +
-        "). Se incluyen en la caja neta de cualquier período, pero no se asignan a un día o mes."
+        "). Permanecen sin asignación temporal y solo se incluyen en caja GLOBAL; no se descuentan de meses, años ni días."
       : "";
     $("finance-status").textContent = financial.netComplete ? "Costos completos" : "Faltan datos";
     $("per-hour").textContent = connectedMinutes > 0 ? number.format(connectedMinutes / 60) + " h" : "—";
@@ -1524,7 +1525,7 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
     const efficiency = [
       ["Km reales con pasajero", number.format(result.actualKm) + " km", result.actualKmTrips + " viajes con distancia real"],
       ["Nafta de referencia", number.format(litresReference) + " L", "Estimacion a " + ETIOS_L_PER_100KM + " L/100 km; no medida"],
-      ["Combustible comprado", money.format(result.fuelSpend), result.undatedFuelCount + " cargas sin fecha incluidas"],
+      ["Combustible comprado", money.format(result.fuelSpend), result.undatedFuelCount + " cargas sin fecha sin asignar"],
       ["Margen caja por km", result.cashMarginPerKm == null ? "—" : money.format(result.cashMarginPerKm) + "/km", "No se calcula sin cobertura compatible de costos y kilómetros"]
     ];
     $("data-fina-efficiency").innerHTML = efficiency.map((item) =>

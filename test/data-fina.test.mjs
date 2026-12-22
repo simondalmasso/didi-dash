@@ -70,8 +70,10 @@ test("aggregate uses real reconciled breakdowns only and keeps partial/unobserve
   assert.equal(result.tripCount, 3);
   assert.equal(result.gross, 4000);
   assert.equal(result.rewardGross, 200);
-  assert.equal(result.fuelSpend, 130);
-  assert.equal(result.cashNet, 4070);
+  assert.equal(result.fuelSpend, 100);
+  assert.equal(result.cashNet, 4100);
+  assert.equal(result.undatedFuelCount, 1);
+  assert.equal(result.undatedFuelSpend, 30);
   assert.equal(result.breakdown.verifiedTrips, 2);
   assert.equal(result.breakdown.partialTrips, 1);
   assert.equal(result.breakdown.missingTrips, 0);
@@ -81,7 +83,6 @@ test("aggregate uses real reconciled breakdowns only and keeps partial/unobserve
   assert.equal(result.actualKm, 6);
   assert.equal(result.reportedSeconds, 360);
   assert.equal(result.grossPerPassengerHour, 40000);
-  assert.equal(result.undatedFuelCount, 1);
   assert.equal(result.days.length, 1);
   assert.equal(result.days[0].metGoal, true);
 });
@@ -552,6 +553,39 @@ test("global cash reconciles all 15 live fuel receipts including fractional cent
   assert.equal(result.fuelSpend, 500000.06);
   assert.equal(result.undatedFuelSpend, 90000);
   assert.ok(Math.abs(result.cashNet - 1512965.94) < 0.000001);
+});
+
+test("monthly cash excludes undated fuel while retaining it as an unassigned ledger total", () => {
+  const fuel = [
+    { date: "2026-12-02", total_ars: 30000 },
+    { date: "2026-12-04", total_ars: 30000 },
+    { date: "2026-12-07", total_ars: 30000 },
+    { date: "2026-12-09", total_ars: 25000 },
+    { date: "2026-12-11", total_ars: 40000 },
+    { date: "2026-12-14", total_ars: 35000.10 },
+    { date: "2026-12-16", total_ars: 30000 },
+    { date: "2026-12-18", total_ars: 40000 },
+    { date: null, total_ars: 30000 },
+    { date: null, total_ars: 30000 },
+    { date: null, total_ars: 30000 }
+  ];
+  const input = {
+    trips: [{ date: "2026-12-22", start: "18:00", amount: 1430500 }],
+    rewards: [],
+    sessions: [],
+    fuel
+  };
+  const monthly = buildDataFina({ ...input, from: "2026-12-01", to: "2026-12-22" });
+  assert.equal(monthly.fuelSpend, 260000.10);
+  assert.equal(monthly.undatedFuelCount, 3);
+  assert.equal(monthly.undatedFuelSpend, 90000);
+  assert.ok(Math.abs(monthly.cashNet - 1170499.90) < 0.000001);
+
+  const global = buildDataFina(input);
+  assert.equal(global.fuelSpend, 350000.10);
+  assert.equal(global.undatedFuelCount, 3);
+  assert.equal(global.undatedFuelSpend, 90000);
+  assert.ok(Math.abs(global.cashNet - 1080499.90) < 0.000001);
 });
 
 

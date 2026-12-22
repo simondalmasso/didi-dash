@@ -187,8 +187,8 @@ export function selectFuelPurchasesForPeriod(fuelLogs, { range = 30, from = null
   const day = typeof range === "string" && DASHBOARD_DAY_RE.test(range) ? range : null;
   return (Array.isArray(fuelLogs) ? fuelLogs : []).filter((row) => {
     if (amount(row?.total_ars) <= 0) return false;
-    if (!row?.date || range === 0) return true;
-    if (!validDate(row.date)) return false;
+    if (range === 0) return true;
+    if (!row?.date || !validDate(row.date)) return false;
     if (day) return row.date === day;
     if (month) return row.date.startsWith(month);
     if (year) return row.date.startsWith(year + "-");
