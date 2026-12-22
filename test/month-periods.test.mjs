@@ -10,9 +10,11 @@ import {
   dashboardUrlWithPeriod
 } from "../public/finance.mjs";
 
-test("dashboard period parsing defaults to TODO, supports month deep links and legacy day ranges", () => {
-  assert.equal(dashboardRangeFromSearch(""), 0);
-  assert.equal(dashboardRangeFromSearch("?range=all"), 0);
+test("dashboard period parsing defaults to current local month, supports month deep links and legacy day ranges", () => {
+  const localNow = new Date(2026, 11, 22, 12, 0, 0);
+  assert.equal(dashboardRangeFromSearch("", localNow), "2026-12");
+  assert.equal(dashboardRangeFromSearch("?source=share", localNow), "2026-12");
+  assert.equal(dashboardRangeFromSearch("?range=all", localNow), 0);
   assert.equal(dashboardRangeFromSearch("?range=1"), 1);
   assert.equal(dashboardRangeFromSearch("?range=7"), 7);
   assert.equal(dashboardRangeFromSearch("?range=30"), 30);
@@ -81,8 +83,8 @@ test("month fuel filtering keeps undated cash purchases but isolates dated purch
 });
 
 
-test("hierarchical period parser supports GLOBAL, year, month and calendar day URLs", () => {
-  assert.equal(dashboardRangeFromSearch(""), 0);
+test("hierarchical period parser supports explicit GLOBAL, year, month and calendar day URLs", () => {
+  assert.equal(dashboardRangeFromSearch("?range=all"), 0);
   assert.equal(dashboardRangeFromSearch("?period=year&year=2026"), "2026");
   assert.equal(dashboardRangeFromSearch("?period=month&year=2026&month=02"), "2026-02");
   assert.equal(dashboardRangeFromSearch("?period=day&year=2026&month=02&day=28"), "2026-02-28");
