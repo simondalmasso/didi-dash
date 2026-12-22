@@ -70,7 +70,7 @@ test("month controls include only represented months, sorted oldest first, plus 
   assert.deepEqual(options.map(({ label }) => label), ["AGO", "SEP", "OCT", "NOV", "DIC"]);
 });
 
-test("month fuel filtering keeps undated cash purchases but isolates dated purchases", () => {
+test("month fuel filtering excludes undated purchases from dated periods", () => {
   const rows = [
     { date: "2026-11-02", total_ars: 10000 },
     { date: "2026-12-01", total_ars: 20000 },
@@ -78,8 +78,9 @@ test("month fuel filtering keeps undated cash purchases but isolates dated purch
   ];
   assert.deepEqual(
     selectFuelPurchasesForPeriod(rows, { range: "2026-11", from: "2026-11-01", to: "2026-11-30" }),
-    [rows[0], rows[2]]
+    [rows[0]]
   );
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows, { range: 0 }), rows);
 });
 
 
@@ -106,8 +107,9 @@ test("year and day bounds use full calendar years and exact inclusive days", () 
   assert.deepEqual(dashboardRangeBounds("2026", "2026-12-01"), { from:"2026-01-01", to:"2026-12-01", days:335 });
   assert.deepEqual(dashboardRangeBounds("2026-11-28", "2026-12-01"), { from:"2026-11-28", to:"2026-11-28", days:1 });
 });
-test("undated fuel stays in cash while dated fuel follows year and day selectors", () => {
+test("undated fuel remains global-only while dated fuel follows year and day selectors", () => {
   const rows=[{date:"2026-11-28",total_ars:10000},{date:"2026-11-29",total_ars:20000},{date:"2027-11-28",total_ars:30000},{date:null,total_ars:40000}];
-  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026-11-28",from:"2026-11-28",to:"2026-11-28"}),[rows[0],rows[3]]);
-  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026",from:"2026-01-01",to:"2026-12-31"}),[rows[0],rows[1],rows[3]]);
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026-11-28",from:"2026-11-28",to:"2026-11-28"}),[rows[0]]);
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:"2026",from:"2026-01-01",to:"2026-12-31"}),[rows[0],rows[1]]);
+  assert.deepEqual(selectFuelPurchasesForPeriod(rows,{range:0}),rows);
 });

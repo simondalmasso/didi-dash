@@ -290,9 +290,11 @@ export function buildDataFina({
   const selectedRewards = (Array.isArray(rewards) ? rewards : []).filter((row) => inRange(row?.date, from, to));
   const selectedWithdrawalFees = (Array.isArray(withdrawalFees) ? withdrawalFees : [])
     .filter((row) => inRange(row?.date, from, to));
-  // Undated fuel remains in cash outflow for every range but never joins a dated chart.
-  const selectedFuel = (Array.isArray(fuel) ? fuel : []).filter((row) =>
-    !row?.date || inRange(row.date, from, to)
+  const allFuel = Array.isArray(fuel) ? fuel : [];
+  const hasDateRange = Boolean(from || to);
+  // Undated fuel belongs to all-time cash only; it cannot be assigned to a dated period.
+  const selectedFuel = allFuel.filter((row) =>
+    row?.date ? inRange(row.date, from, to) : !hasDateRange
   );
 
   const tripGross = selectedTrips.reduce((sum, row) => sum + (validAmount(row.amount) ?? 0), 0);
@@ -307,7 +309,7 @@ export function buildDataFina({
   const withdrawalFeeCount = withdrawalEvidence
     ? selectedWithdrawalFees.filter((row) => validAmount(row.fee_ars) > 0).length
     : null;
-  const undatedFuel = selectedFuel.filter((row) => !row?.date);
+  const undatedFuel = allFuel.filter((row) => !row?.date);
   const undatedFuelSpend = undatedFuel.reduce((sum, row) => sum + (validAmount(row.total_ars) ?? 0), 0);
   const actualKmTrips = selectedTrips.filter((row) =>
     row.km_source === "actual" && Number.isFinite(Number(row.km)) && Number(row.km) > 0

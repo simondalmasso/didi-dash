@@ -350,18 +350,23 @@ test("an existing browser price for the same date overrides a new default", () =
 });
 
 
-test("cash projection includes undated fuel purchases for every selected period", () => {
-  const purchases = selectFuelPurchasesForPeriod([
+test("cash projection leaves undated fuel unassigned outside GLOBAL", () => {
+  const fuel = [
     { date: null, total_ars: 30000 },
     { date: null, total_ars: 30000 },
     { date: null, total_ars: 30000 },
     { date: "2026-11-10", total_ars: 20000 },
     { date: "2026-09-20", total_ars: 15000 },
     { date: "2026-11-10", total_ars: 0 }
-  ], { range: 30, from: "2026-10-13", to: "2026-11-11" });
+  ];
+  const periodPurchases = selectFuelPurchasesForPeriod(fuel, {
+    range: 30, from: "2026-10-13", to: "2026-11-11"
+  });
+  const globalPurchases = selectFuelPurchasesForPeriod(fuel, { range: 0 });
 
-  assert.equal(purchases.length, 4);
-  assert.equal(purchases.reduce((sum, row) => sum + row.total_ars, 0), 110000);
+  assert.deepEqual(periodPurchases, [fuel[3]]);
+  assert.equal(periodPurchases.reduce((sum, row) => sum + row.total_ars, 0), 20000);
+  assert.deepEqual(globalPurchases, fuel.slice(0, 5));
 });
 
 test("consumption KPI labels road-test reference until tank-to-tank data exists", () => {
