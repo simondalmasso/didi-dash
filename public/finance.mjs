@@ -74,8 +74,11 @@ export function dashboardRangeFromSearch(search = "", now = new Date()) {
     if (validCalendarDay(value)) return value;
   }
   const value = params.get("range");
-  if (value == null || value === "") return currentDashboardMonth(now);
-  if (value === "all") return 0;
+  if (value == null) {
+    const hasPeriodSelection = ["period", "year", "month", "day"].some((key) => params.has(key));
+    return hasPeriodSelection ? 0 : currentDashboardMonth(now);
+  }
+  if (value === "" || value === "all") return 0;
   if (DASHBOARD_MONTH_RE.test(value) || DASHBOARD_YEAR_RE.test(value) || validCalendarDay(value)) return value;
   const legacyDays = Number(value);
   return [1, 7, 30].includes(legacyDays) ? legacyDays : 0;
