@@ -59,9 +59,9 @@ test("data-fina documentation preserves the historical sample and records the cu
   assert.match(status, /ARS 100,000/);
   assert.match(status, /ARS 700,900/);
   assert.match(status, /Snapshot vigente — producción verificada el 2026-12-22 07:10 UTC/);
-  assert.match(status, /537 viajes \/ ARS 2\.104\.166/);
-  assert.match(status, /7 recompensas \/ ARS 109\.300/);
-  assert.match(status, /20 combustibles \/ ARS 655\.000,06/);
+  assert.match(status, /Viajes \| \*\*537 \/ ARS 2\.104\.166\*\*/);
+  assert.match(status, /Recompensas \| \*\*7 \/ ARS 109\.300\*\*/);
+  assert.match(status, /Combustible \| \*\*20 \/ ARS 655\.000,06\*\*/);
   assert.match(status, /537\/537 idénticos/);
   assert.match(status, /Histórico — snapshot verificado el 2026-12-05 09:06 UTC/);
   assert.match(status, /Histórico — snapshot verificado el 2026-12-02 07:16 UTC/);
