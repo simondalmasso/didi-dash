@@ -110,15 +110,20 @@ export function buildReportedPeriodDashboard({
   if (!month || !week || !day || to < month.through) return null;
 
   const compare = (report) => {
+    const capturedOn = typeof report.captured_at === "string" ? report.captured_at.slice(0, 10) : null;
+    const ledgerThrough = capturedOn && /^\\d{4}-\\d{2}-\\d{2}$/.test(capturedOn) && capturedOn < report.through
+      ? capturedOn
+      : report.through;
     const ledgerGross =
-      sumReportedLedgerRows(trips, report.from, report.through) +
-      sumReportedLedgerRows(rewards, report.from, report.through);
+      sumReportedLedgerRows(trips, report.from, ledgerThrough) +
+      sumReportedLedgerRows(rewards, report.from, ledgerThrough);
     return Object.freeze({
       report,
+      ledgerThrough,
       ledgerGross,
       difference: report.total - ledgerGross
     });
-  };
+  });
   const monthResult = compare(month);
   const weekResult = compare(week);
   const dayResult = compare(day);
