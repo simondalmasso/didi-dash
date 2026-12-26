@@ -32,7 +32,9 @@ test("reported daily totals are present for all fourteen days", () => {
 
 test("report clearly separates screenshot aggregates from individual ledger records", () => {
   assert.match(page, /El ledger productivo no fue modificado/);
-  assert.match(page, /no contiene todavía viajes ni recompensas del 7 al 13 de diciembre/);
+  assert.match(page, /7–13 dic\. al corte del export 13\/12:[\s\S]*no había viajes ni recompensas del período/);
+  assert.match(page, /Esa observación es histórica/);
+  assert.doesNotMatch(page, /no contiene todavía viajes ni recompensas del 7 al 13 de diciembre/);
   assert.match(page, /no se inventaron horarios, IDs ni viajes/);
   assert.match(page, /\$106\.300/);
   assert.match(status, /Capturas semanales de DiDi — corte 2026-12-13/);
