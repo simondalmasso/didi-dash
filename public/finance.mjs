@@ -23,7 +23,7 @@ export function dashboardPageFromPath(pathname = "/") {
   if (path === "/fuel" || path.startsWith("/fuel/")) return "fuel";
   if (path === "/panel" || path.startsWith("/panel/")) return "home";
   if (path === "/trips" || path.startsWith("/trips/")) return "trips";
-  return "trips";
+  return "home";
 }
 export function dashboardApiUrl(path, nonce) {
   const url = new URL(String(path || "/"), "https://didi-dash.invalid");
