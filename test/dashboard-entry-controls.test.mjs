@@ -74,3 +74,17 @@ test("Helio exposes a seven-day prime-time matrix and a distance recommendation 
   assert.match(dashboard, /result\.distanceRecommendation/);
   assert.match(dashboard, /No equivale a beneficio neto/i);
 });
+
+
+test("root dashboard shows official December DiDi month, week and day aggregates separately from ledger cash", () => {
+  assert.match(dashboard, /REPORTED_PERIOD_EARNINGS/);
+  assert.match(dashboard, /id="reported-didi-period-summary"/);
+  for (const id of [
+    "reported-didi-month-total",
+    "reported-didi-week-total",
+    "reported-didi-day-total",
+    "reported-didi-ledger-gap"
+  ]) assert.match(dashboard, new RegExp('id="' + id + '"'));
+  assert.match(dashboard, /renderReportedPeriodSummary\(trips, rewards, rangeBounds\)/);
+  assert.match(dashboard, /Los agregados de DiDi no se suman a viajes individuales ni a la caja neta/);
+});
