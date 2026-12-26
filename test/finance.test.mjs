@@ -430,6 +430,7 @@ test("root opens the dashboard, Helio history stays at /trips/, and /panel/ rema
   assert.equal(dashboardPageFromPath("/panel"), "home");
   assert.equal(dashboardPageFromPath("/panel/"), "home");
   assert.equal(dashboardPageFromPath("/panel/costs"), "home");
+  assert.equal(dashboardPageFromPath("/ganancias-semanales.html"), "weekly");
   assert.equal(dashboardPageFromPath("/inputs"), "inputs");
   assert.equal(dashboardPageFromPath("/inputs/"), "inputs");
   assert.equal(dashboardPageFromPath("/inputs/costs"), "inputs");
