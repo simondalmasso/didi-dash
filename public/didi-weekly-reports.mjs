@@ -123,7 +123,7 @@ export function buildReportedPeriodDashboard({
       ledgerGross,
       difference: report.total - ledgerGross
     });
-  });
+  };
   const monthResult = compare(month);
   const weekResult = compare(week);
   const dayResult = compare(day);
