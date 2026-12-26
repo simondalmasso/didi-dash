@@ -83,3 +83,51 @@ export const REPORTED_PERIOD_EARNINGS = Object.freeze([
     captured_at: "2026-12-26T04:28:27-03:00"
   })
 ]);
+
+
+function sumReportedLedgerRows(rows, from, through) {
+  return (Array.isArray(rows) ? rows : []).reduce((sum, row) => {
+    if (typeof row?.date !== "string" || row.date < from || row.date > through) return sum;
+    const amount = Number(row.amount);
+    return Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
+  }, 0);
+}
+
+// Show the screenshot aggregate only when the complete observed month is selected.
+// Daily and weekly figures are contained observations, not additive amounts.
+export function buildReportedPeriodDashboard({
+  trips = [],
+  rewards = [],
+  from = null,
+  to = null,
+  reports = REPORTED_PERIOD_EARNINGS
+} = {}) {
+  if (from !== "2026-12-01" || typeof to !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return null;
+
+  const month = reports.find((row) => row.period_type === "month" && row.period === "2026-12");
+  const week = reports.find((row) => row.period_type === "week" && row.period === "2026-12-21/2026-12-27");
+  const day = reports.find((row) => row.period_type === "day" && row.period === "2026-12-26");
+  if (!month || !week || !day || to < month.through) return null;
+
+  const compare = (report) => {
+    const ledgerGross =
+      sumReportedLedgerRows(trips, report.from, report.through) +
+      sumReportedLedgerRows(rewards, report.from, report.through);
+    return Object.freeze({
+      report,
+      ledgerGross,
+      difference: report.total - ledgerGross
+    });
+  };
+  const monthResult = compare(month);
+  const weekResult = compare(week);
+  const dayResult = compare(day);
+
+  return Object.freeze({
+    month: monthResult,
+    week: weekResult,
+    day: dayResult,
+    dailyIncludedInWeek: day.from >= week.from && day.through <= week.through,
+    dailyIncludedInMonth: day.from >= month.from && day.through <= month.through
+  });
+}
