@@ -62,5 +62,24 @@ export const REPORTED_PERIOD_EARNINGS = Object.freeze([
     observed_daily: Object.freeze([
       Object.freeze({ date: "2026-12-26", gross: 43900 })
     ])
+  }),
+  Object.freeze({
+    period_type: "day",
+    period: "2026-12-26",
+    from: "2026-12-26",
+    through: "2026-12-26",
+    total: 43900,
+    cash: 0,
+    online: 43900,
+    breakdown: Object.freeze({
+      trip_fare: 41900,
+      reward: 0,
+      tip: 0,
+      didi_refund: 2000,
+      other: 0
+    }),
+    source: "didi_daily_screenshot",
+    source_file: "Screenshot_20261226_042827_DiDi Conductor.jpg",
+    captured_at: "2026-12-26T04:28:27-03:00"
   })
 ]);
