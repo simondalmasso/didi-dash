@@ -111,7 +111,7 @@ export function buildReportedPeriodDashboard({
 
   const compare = (report) => {
     const capturedOn = typeof report.captured_at === "string" ? report.captured_at.slice(0, 10) : null;
-    const ledgerThrough = capturedOn && /^\\d{4}-\\d{2}-\\d{2}$/.test(capturedOn) && capturedOn < report.through
+    const ledgerThrough = capturedOn && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(capturedOn) && capturedOn < report.through
       ? capturedOn
       : report.through;
     const ledgerGross =
