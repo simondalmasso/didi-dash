@@ -23,6 +23,7 @@ export function dashboardPageFromPath(pathname = "/") {
   if (path === "/fuel" || path.startsWith("/fuel/")) return "fuel";
   if (path === "/panel" || path.startsWith("/panel/")) return "home";
   if (path === "/trips" || path.startsWith("/trips/")) return "trips";
+  if (path === "/ganancias-semanales.html") return "weekly";
   return "home";
 }
 export function dashboardApiUrl(path, nonce) {
