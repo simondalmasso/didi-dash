@@ -77,7 +77,7 @@ test("Helio exposes a seven-day prime-time matrix and a distance recommendation 
 
 
 test("root dashboard shows official December DiDi month, week and day aggregates separately from ledger cash", () => {
-  assert.match(dashboard, /REPORTED_PERIOD_EARNINGS/);
+  assert.match(dashboard, /buildReportedPeriodDashboard/);
   assert.match(dashboard, /id="reported-didi-period-summary"/);
   for (const id of [
     "reported-didi-month-total",
