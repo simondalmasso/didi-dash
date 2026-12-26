@@ -79,9 +79,11 @@ test("root dashboard report compares app totals with ledger without counting the
 
   assert.ok(summary);
   assert.equal(summary.month.report.total, 1695519);
+  assert.equal(summary.month.ledgerThrough, "2026-12-26");
   assert.equal(summary.month.ledgerGross, 1430500);
   assert.equal(summary.month.difference, 265019);
   assert.equal(summary.week.report.total, 401900);
+  assert.equal(summary.week.ledgerThrough, "2026-12-26");
   assert.equal(summary.week.ledgerGross, 178500);
   assert.equal(summary.week.difference, 223400);
   assert.equal(summary.day.report.total, 43900);
