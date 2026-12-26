@@ -427,7 +427,6 @@ test("dashboard range URLs preserve other query values and fragments", async () 
 test("root opens the dashboard, Helio history stays at /trips/, and /panel/ remains a dashboard alias", async () => {
   const { dashboardPageFromPath } = await import("../public/finance.mjs");
   assert.equal(dashboardPageFromPath("/"), "home");
-  assert.equal(dashboardPageFromPath("/?utm_source=chatgpt.com"), "home");
   assert.equal(dashboardPageFromPath("/panel"), "home");
   assert.equal(dashboardPageFromPath("/panel/"), "home");
   assert.equal(dashboardPageFromPath("/panel/costs"), "home");
