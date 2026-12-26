@@ -1,3 +1,41 @@
+## Capturas DiDi verificadas — corte 2026-12-26 04:28 (hora Argentina)
+
+**Evidencia:** tres capturas de DiDi Conductor recibidas el 26/12: resumen mensual, semanal 21–27/12 y diario 26/12. Los importes son agregados visibles de la app; se guardan por separado y no se convierten en viajes sintéticos.
+
+| Período | Total DiDi | Efectivo | En línea |
+|---|---:|---:|---:|
+| Diciembre, corte al 26/12 | **ARS 1.695.519** | ARS 55.500 | ARS 1.640.019 |
+| 21–27/12 (semana parcial al 26/12) | **ARS 401.900** | ARS 0 | ARS 401.900 |
+| 26/12 (incluido en la semana y el mes) | **ARS 43.900** | ARS 0 | ARS 43.900 |
+
+**Desglose mensual:** tarifa ARS 1.613.300; recompensa ARS 72.700; propina ARS 3.800; reembolso DiDi ARS 5.719; otro ARS 0. La suma es ARS 1.695.519.
+
+**Desglose semanal 21–27/12:** tarifa ARS 387.900; recompensa ARS 11.000; propina ARS 0; reembolso DiDi ARS 3.000; otro ARS 0. La suma es ARS 401.900.
+
+**Detalle diario 26/12:** tarifa ARS 41.900 y reembolso DiDi ARS 2.000; total ARS 43.900. Este valor está incluido en los totales semanal y mensual, no se suma de nuevo.
+
+### Conciliación contra producción
+
+Export fresco del Worker: `2026-12-26T07:35:51.139Z` (04:35:51 hora Argentina), schema 3; health `ok=true`, storage `kv`; las cinco colecciones informan `truncated=false`.
+
+| Colección / período | Registros | Importe |
+|---|---:|---:|
+| Viajes totales del ledger | 786 | — |
+| Viajes de diciembre | **286** | **ARS 1.430.500** |
+| Recompensas de diciembre en ledger | 0 | ARS 0 |
+| Combustible fechado en diciembre | 8 | ARS 260.000,10 |
+| Combustible sin fecha (histórico) | 3 | ARS 90.000 |
+
+El último viaje de diciembre presente en el export es del **22/12**. No hay viajes individuales del 23 al 26/12 en la exportación revisada. La diferencia entre el total mensual mostrado por DiDi y el bruto de viajes del ledger es **ARS 265.019**. Dentro de ella, la tarifa del resumen DiDi supera al bruto de viajes registrado por **ARS 182.800**; los restantes ARS 82.219 son recompensas, propinas y reembolsos reportados por la app. La diferencia no se atribuye a viajes individuales sin tarjetas/IDs/horas correspondientes.
+
+Para la semana 21–27/12, el ledger contiene 19 viajes del 21 y 22/12 por ARS 178.500; diferencia contra el agregado semanal DiDi: **ARS 223.400**. El día 26/12 figura en DiDi por ARS 43.900, pero no hay viaje individual del 26/12 en el export.
+
+**Implementación:** se agregó el 26/12 por ARS 43.900 a `REPORTED_DAILY_EARNINGS` para que el histórico y la actividad diaria utilicen el importe observado. Los totales mensual y semanal se registran en `REPORTED_PERIOD_EARNINGS` y se muestran en `/ganancias-semanales.html`. Los agregados no alteran el total de viajes, no se agregan como recompensas/combustible y no se escriben en KV.
+
+**Estado de escritura:** no se ejecutó `POST /api/ingest`; no se modificó `ledger:v1`. Solo se actualizaron el repositorio, la vista de reportes y los agregados de evidencia para visualización. El neto de caja registrado continúa calculándose con los viajes y gastos fechados del ledger, no con el total mensual agregado de DiDi.
+
+---
+
 ## Snapshot vigente — producción verificada el 2026-12-22 07:10 UTC
 
 **Fuente canónica:** GET /api/health y GET /api/export del Worker público. Ambos respondieron HTTP 200. Health: ok=true, service=didi-dash, storage=kv. Export fresco: 2026-12-22T07:10:03.027Z, schema_version=3. Las cinco colecciones informan truncated=false.
