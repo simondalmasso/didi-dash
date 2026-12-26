@@ -89,6 +89,21 @@ h1{font-size:19px;letter-spacing:-.04em;font-weight:700}
 .hero-panel{min-height:214px;padding:28px 30px;border-radius:28px;background:radial-gradient(ellipse at 88% 12%,rgba(199,243,106,.17),transparent 38%),linear-gradient(130deg,#17191a,#0c0c0e 62%,#09090a);border:1px solid rgba(255,255,255,.09);box-shadow:0 22px 65px rgba(0,0,0,.25);margin-bottom:14px}
 .hero-panel .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#a7a7ae}.hero-value{font-size:clamp(42px,8vw,68px);letter-spacing:-.075em;font-weight:740;margin:12px 0 8px;color:#f6f7f0}.hero-caption{font-size:12px;color:#a0a0a6}
 .hero-spark{width:34%;max-width:250px;height:90px}.hero-spark svg{filter:drop-shadow(0 0 12px rgba(199,243,106,.15))}
+.reported-didi-panel{border-color:rgba(199,243,106,.17);background:linear-gradient(145deg,rgba(24,26,21,.98),rgba(11,11,13,.98))}
+.reported-didi-panel[hidden]{display:none}
+.reported-didi-grid{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:11px}
+.reported-didi-card{min-width:0;padding:17px;border-radius:19px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
+.reported-didi-card.month{background:radial-gradient(ellipse at 90% 0,rgba(199,243,106,.11),transparent 55%),rgba(255,255,255,.035);border-color:rgba(199,243,106,.19)}
+.reported-didi-label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:#a6a6ad;font-weight:650}
+.reported-didi-value{display:block;margin:9px 0 5px;font-size:clamp(25px,3.3vw,36px);line-height:1.1;letter-spacing:-.06em;font-weight:750;color:#f5f5f0;white-space:nowrap}
+.reported-didi-card.month .reported-didi-value{color:var(--green);font-size:clamp(29px,4.2vw,44px)}
+.reported-didi-meta{font-size:10px;line-height:1.5;color:#a4a4ab}
+.reported-didi-breakdown{display:grid;gap:3px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;line-height:1.45;color:#b7b7bd}
+.reported-didi-ledger{margin-top:11px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07);font-size:10px;line-height:1.5;color:#d7d7db}
+.reported-didi-card.month .reported-didi-ledger{color:#e4edcf}
+.reported-didi-integrity{margin:12px 0 7px}
+@media(max-width:760px){.reported-didi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.reported-didi-card.month{grid-column:1/-1}}
+@media(max-width:520px){.reported-didi-grid{grid-template-columns:1fr}.reported-didi-card.month{grid-column:auto}.reported-didi-value{font-size:30px}.reported-didi-card.month .reported-didi-value{font-size:36px}}
 .kpis{gap:11px;margin-bottom:14px}.kpi{background:linear-gradient(145deg,#141417,#0c0c0e);border:1px solid rgba(255,255,255,.07);border-radius:21px;padding:17px 18px;min-height:108px;transition:transform .2s ease,border-color .2s ease}.kpi:hover{transform:translateY(-2px);border-color:rgba(199,243,106,.22)}
 .kpi .label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#909098}.kpi .value{font-size:clamp(21px,3.2vw,29px);font-weight:700;letter-spacing:-.055em;margin-top:10px}.kpi .hint{font-size:10px;color:#85858d;margin-top:5px}
 .card{background:linear-gradient(150deg,rgba(20,20,23,.98),rgba(11,11,13,.98));border:1px solid rgba(255,255,255,.075);border-radius:25px;padding:21px;margin-bottom:13px;box-shadow:0 18px 45px rgba(0,0,0,.18);animation:rise .35s ease both}
@@ -303,6 +318,40 @@ header{flex-direction:column;align-items:stretch;gap:9px}
       <section class="hero-panel" data-area="dashboard">
         <div><div class="eyebrow">Neto provisional tras nafta</div><div id="hero-margin" class="hero-value">—</div><div id="hero-caption" class="hero-caption">Viajes cobrados menos compras de nafta. Recompensas y otros gastos quedan aparte.</div></div>
         <div id="hero-spark" class="hero-spark" aria-hidden="true"></div>
+      </section>
+      <section class="card reported-didi-panel" id="reported-didi-period-summary" data-area="dashboard" aria-labelledby="reported-didi-heading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="reported-didi-heading">Ingresos oficiales informados por DiDi</h2>
+            <p class="note">Capturas de DiDi Conductor · corte al 26/12/2026 · importes agregados de la aplicación.</p>
+          </div>
+          <span class="pill">Actualizado 26/12</span>
+        </div>
+        <div class="reported-didi-grid">
+          <article class="reported-didi-card month">
+            <div class="reported-didi-label">DICIEMBRE · 1 AL 26/12</div>
+            <strong class="reported-didi-value" id="reported-didi-month-total">—</strong>
+            <div class="reported-didi-meta" id="reported-didi-month-channels">—</div>
+            <div class="reported-didi-breakdown" id="reported-didi-month-breakdown"></div>
+            <div class="reported-didi-ledger" id="reported-didi-ledger-gap">Comparando con viajes y recompensas registrados…</div>
+          </article>
+          <article class="reported-didi-card">
+            <div class="reported-didi-label">SEMANA · 21 AL 27/12</div>
+            <strong class="reported-didi-value" id="reported-didi-week-total">—</strong>
+            <div class="reported-didi-meta" id="reported-didi-week-channels">—</div>
+            <div class="reported-didi-breakdown" id="reported-didi-week-breakdown"></div>
+            <div class="reported-didi-ledger" id="reported-didi-week-ledger-gap">—</div>
+          </article>
+          <article class="reported-didi-card">
+            <div class="reported-didi-label">SÁBADO · 26/12</div>
+            <strong class="reported-didi-value" id="reported-didi-day-total">—</strong>
+            <div class="reported-didi-meta" id="reported-didi-day-channels">—</div>
+            <div class="reported-didi-breakdown" id="reported-didi-day-breakdown"></div>
+            <div class="reported-didi-ledger" id="reported-didi-day-ledger">—</div>
+          </article>
+        </div>
+        <p class="note reported-didi-integrity">Los agregados de DiDi no se suman a viajes individuales ni a la caja neta. Los $43.900 del día 26 ya están incluidos en los totales semanal y mensual; no se suman nuevamente.</p>
+        <a class="section-link" href="/ganancias-semanales.html">Ver conciliación completa y capturas originales →</a>
       </section>
       <section class="grid kpis" data-area="dashboard">
         <div class="kpi"><div class="label">Ingresos por viajes</div><div id="gross" class="value">—</div><div id="trip-count" class="hint">— viajes</div></div>
@@ -580,7 +629,7 @@ import { auditLedger } from "/audit.mjs";
 import { buildTripTimeline } from "/trip-analytics.mjs";
 import { buildDailyEarnings, buildDataFina, buildHistoricalRecords, deduplicateWorkSessions } from "/data-fina.mjs";
 import { renderHelioCards } from "/helio-cards.mjs";
-import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
+import { REPORTED_DAILY_EARNINGS, buildReportedPeriodDashboard } from "/didi-weekly-reports.mjs";
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -1212,6 +1261,7 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
       priceHistory: localSettings.priceHistory
     });
     renderHeroSpark(trips);
+    renderReportedPeriodSummary(trips, rewards, rangeBounds);
     renderDaily(trips, rewards, selected(REPORTED_DAILY_EARNINGS));
     renderDailySummary(periodSummary.daily);
     renderMonthlySummary(periodSummary.monthly);
@@ -1245,6 +1295,66 @@ import { REPORTED_DAILY_EARNINGS } from "/didi-weekly-reports.mjs";
       '<defs><linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#30d158" stop-opacity=".28"/><stop offset="1" stop-color="#30d158" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + area + '" fill="url(#spark-fill)"/><path d="' + line + '" fill="none" stroke="#30d158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   }
+  function renderReportedPeriodSummary(trips, rewards, rangeBounds = {}) {
+    const panel = $("reported-didi-period-summary");
+    if (!panel) return;
+    const summary = buildReportedPeriodDashboard({
+      trips,
+      rewards,
+      from: rangeBounds.from,
+      to: rangeBounds.to
+    });
+    if (!summary) {
+      panel.hidden = true;
+      return;
+    }
+
+    const month = summary.month.report;
+    const week = summary.week.report;
+    const day = summary.day.report;
+    const reportMoney = (value) => money.format(Number(value) || 0);
+    const differenceText = (label, result) => {
+      const direction = result.difference >= 0 ? "DiDi informa más" : "El ledger registra más";
+      return label + ": " + reportMoney(result.ledgerGross) + " en viajes + recompensas hasta " +
+        escapeHtml(dateLabel(result.ledgerThrough)) + "; " + direction + " por " +
+        reportMoney(Math.abs(result.difference)) + " (sin conciliar).";
+    };
+    const breakdown = (report, entries) => entries.map(([label, key]) =>
+      "<span>" + escapeHtml(label) + " " + escapeHtml(reportMoney(report.breakdown?.[key])) + "</span>"
+    ).join("");
+
+    $("reported-didi-month-total").textContent = reportMoney(month.total);
+    $("reported-didi-month-channels").textContent =
+      reportMoney(month.cash) + " efectivo · " + reportMoney(month.online) + " en línea";
+    $("reported-didi-month-breakdown").innerHTML = breakdown(month, [
+      ["Tarifa", "trip_fare"], ["Recompensa", "reward"],
+      ["Propina", "tip"], ["Reembolso", "didi_refund"]
+    ]);
+    $("reported-didi-ledger-gap").textContent =
+      differenceText("Comparación mensual al 26/12", summary.month);
+
+    $("reported-didi-week-total").textContent = reportMoney(week.total);
+    $("reported-didi-week-channels").textContent =
+      reportMoney(week.cash) + " efectivo · " + reportMoney(week.online) + " en línea";
+    $("reported-didi-week-breakdown").innerHTML = breakdown(week, [
+      ["Tarifa", "trip_fare"], ["Recompensa", "reward"],
+      ["Reembolso", "didi_refund"]
+    ]);
+    $("reported-didi-week-ledger-gap").textContent =
+      differenceText("Ledger de la semana", summary.week);
+
+    $("reported-didi-day-total").textContent = reportMoney(day.total);
+    $("reported-didi-day-channels").textContent =
+      reportMoney(day.cash) + " efectivo · " + reportMoney(day.online) + " en línea";
+    $("reported-didi-day-breakdown").innerHTML = breakdown(day, [
+      ["Tarifa", "trip_fare"], ["Reembolso", "didi_refund"]
+    ]);
+    $("reported-didi-day-ledger").textContent = summary.day.ledgerGross > 0
+      ? "Ledger del 26/12: " + reportMoney(summary.day.ledgerGross) + " en viajes + recompensas."
+      : "Ledger del 26/12: sin viajes ni recompensas individuales sincronizados; esto no determina si hubo actividad.";
+    panel.hidden = false;
+  }
+
   function renderDaily(rows, rewards = [], reportedDailyEarnings = []) {
     const points = buildDailyEarnings({ trips: rows, rewards, reportedDailyEarnings }).slice(-14);
     if (!points.length) { $('daily-chart').innerHTML = '<div class="empty">Todavía no hay importes para este período.</div>'; return; }

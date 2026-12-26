@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REPORTED_DAILY_EARNINGS, REPORTED_PERIOD_EARNINGS } from "../public/didi-weekly-reports.mjs";
+import { REPORTED_DAILY_EARNINGS, REPORTED_PERIOD_EARNINGS, buildReportedPeriodDashboard } from "../public/didi-weekly-reports.mjs";
 
 function breakdownTotal(breakdown) {
   return Object.values(breakdown).reduce((sum, value) => sum + value, 0);
@@ -61,4 +61,40 @@ test("the public earnings page exposes the December 26 monthly, weekly and daily
     "$3.800", "$5.719", "$387.900", "$11.000", "$41.900", "$2.000",
     "No se suman nuevamente", "no se convierten en viajes sintéticos"
   ]) assert.ok(page.includes(value), "missing published report value: " + value);
+});
+
+
+test("root dashboard report compares app totals with ledger without counting the day twice", () => {
+  const summary = buildReportedPeriodDashboard({
+    from: "2026-12-01",
+    to: "2026-12-26",
+    trips: [
+      { date: "2026-12-01", amount: 1252000 },
+      { date: "2026-12-21", amount: 177700 },
+      { date: "2026-12-22", amount: 800 },
+      { date: "2026-12-27", amount: 999999 }
+    ],
+    rewards: []
+  });
+
+  assert.ok(summary);
+  assert.equal(summary.month.report.total, 1695519);
+  assert.equal(summary.month.ledgerThrough, "2026-12-26");
+  assert.equal(summary.month.ledgerGross, 1430500);
+  assert.equal(summary.month.difference, 265019);
+  assert.equal(summary.week.report.total, 401900);
+  assert.equal(summary.week.ledgerThrough, "2026-12-26");
+  assert.equal(summary.week.ledgerGross, 178500);
+  assert.equal(summary.week.difference, 223400);
+  assert.equal(summary.day.report.total, 43900);
+  assert.equal(summary.day.ledgerGross, 0);
+  assert.equal(summary.day.difference, 43900);
+  assert.equal(summary.dailyIncludedInWeek, true);
+  assert.equal(summary.dailyIncludedInMonth, true);
+});
+
+test("root dashboard hides the December report when another period is selected", () => {
+  assert.equal(buildReportedPeriodDashboard({ from: "2026-11-01", to: "2026-11-30" }), null);
+  assert.equal(buildReportedPeriodDashboard({ from: "2026-12-26", to: "2026-12-26" }), null);
+  assert.equal(buildReportedPeriodDashboard({ from: "2026-12-01", to: "2026-12-25" }), null);
 });
