@@ -59,6 +59,6 @@ test("the public earnings page exposes the December 26 monthly, weekly and daily
   for (const value of [
     "$1.695.519", "$401.900", "$43.900", "$1.613.300", "$72.700",
     "$3.800", "$5.719", "$387.900", "$11.000", "$41.900", "$2.000",
-    "no se suman nuevamente", "No se ejecutó"
+    "no se suman nuevamente", "no se convierten en viajes sintéticos"
   ]) assert.ok(page.includes(value), "missing published report value: " + value);
 });
