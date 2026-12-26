@@ -1315,8 +1315,9 @@ import { REPORTED_DAILY_EARNINGS, buildReportedPeriodDashboard } from "/didi-wee
     const reportMoney = (value) => money.format(Number(value) || 0);
     const differenceText = (label, result) => {
       const direction = result.difference >= 0 ? "DiDi informa más" : "El ledger registra más";
-      return label + ": " + reportMoney(result.ledgerGross) + " en viajes + recompensas; " +
-        direction + " por " + reportMoney(Math.abs(result.difference)) + " (sin conciliar).";
+      return label + ": " + reportMoney(result.ledgerGross) + " en viajes + recompensas hasta " +
+        escapeHtml(dateLabel(result.ledgerThrough)) + "; " + direction + " por " +
+        reportMoney(Math.abs(result.difference)) + " (sin conciliar).";
     };
     const breakdown = (report, entries) => entries.map(([label, key]) =>
       "<span>" + escapeHtml(label) + " " + escapeHtml(reportMoney(report.breakdown?.[key])) + "</span>"
