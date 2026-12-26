@@ -9,7 +9,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <title>didi | Historial de viajes</title>
-  <script>document.documentElement.dataset.page = location.pathname.startsWith("/inputs") ? "inputs" : location.pathname.startsWith("/fuel") ? "fuel" : location.pathname.startsWith("/panel") ? "home" : "trips";</script>
+  <script>document.documentElement.dataset.page = location.pathname.startsWith("/inputs") ? "inputs" : location.pathname.startsWith("/fuel") ? "fuel" : location.pathname.startsWith("/trips") ? "trips" : "home";</script>
   <style>
 :root{
   color-scheme:dark;
@@ -297,10 +297,10 @@ header{flex-direction:column;align-items:stretch;gap:9px}
         </div>
       </header>
       <nav class="app-nav" aria-label="Navegación principal">
-        <a href="/" data-nav="trips">Helio</a>
+        <a href="/trips/" data-nav="trips">Helio</a>
         <a href="/inputs/" data-nav="inputs">Inputs</a>
         <a href="/fuel/" data-nav="fuel">Nafta</a>
-        <a href="/panel/" data-nav="home">Panel</a>
+        <a href="/" data-nav="home">Panel</a>
         <a href="/ganancias-semanales.html" data-nav="weekly">Ganancias</a>
       </nav>
       <div class="toolbar" data-area="dashboard">
